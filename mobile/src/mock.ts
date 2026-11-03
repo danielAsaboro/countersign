@@ -65,7 +65,14 @@ const hex = (seed: number) => {
   return out
 }
 
-const sheet = (unit: string, name: string, party: Party, votes: Votes, at: string, seed: number): Sheet => ({
+const sheet = (
+  unit: string,
+  name: string,
+  party: Party,
+  votes: Votes,
+  at: string,
+  seed: number
+): Sheet => ({
   id: `${unit}-${seed}`,
   unit,
   agent: seed === 0 ? me.key : hex(seed),
@@ -110,8 +117,22 @@ export const units: Unit[] = [
     'Ward 05 · Agege',
     'corroborated',
     [
-      sheet('LA-01-05-012', 'Ada Okafor', 'LP', { APC: 120, LP: 301, PDP: 98, NNPP: 14 }, '14:52', 0),
-      sheet('LA-01-05-012', 'Bola Adeyemi', 'PDP', { APC: 120, LP: 301, PDP: 98, NNPP: 14 }, '14:58', 2),
+      sheet(
+        'LA-01-05-012',
+        'Ada Okafor',
+        'LP',
+        { APC: 120, LP: 301, PDP: 98, NNPP: 14 },
+        '14:52',
+        0
+      ),
+      sheet(
+        'LA-01-05-012',
+        'Bola Adeyemi',
+        'PDP',
+        { APC: 120, LP: 301, PDP: 98, NNPP: 14 },
+        '14:58',
+        2
+      ),
       sheet('LA-01-05-012', 'Chidi Eze', 'APC', { APC: 420, LP: 1, PDP: 98, NNPP: 14 }, '15:03', 3)
     ],
     '15:03'
@@ -122,7 +143,14 @@ export const units: Unit[] = [
     'Ward 05 · Agege',
     'corroborated',
     [
-      sheet('LA-01-05-019', 'Tunde Bakare', 'APC', { APC: 211, LP: 187, PDP: 40, NNPP: 9 }, '15:10', 4),
+      sheet(
+        'LA-01-05-019',
+        'Tunde Bakare',
+        'APC',
+        { APC: 211, LP: 187, PDP: 40, NNPP: 9 },
+        '15:10',
+        4
+      ),
       sheet('LA-01-05-019', 'Ngozi Obi', 'LP', { APC: 211, LP: 187, PDP: 40, NNPP: 9 }, '15:16', 5)
     ],
     '15:16'
@@ -134,7 +162,14 @@ export const units: Unit[] = [
     'disputed',
     [
       sheet('LA-12-02-004', 'Dayo Coker', 'LP', { APC: 80, LP: 210, PDP: 33, NNPP: 6 }, '15:21', 6),
-      sheet('LA-12-02-004', 'Emeka Nwosu', 'APC', { APC: 280, LP: 10, PDP: 33, NNPP: 6 }, '15:24', 7)
+      sheet(
+        'LA-12-02-004',
+        'Emeka Nwosu',
+        'APC',
+        { APC: 280, LP: 10, PDP: 33, NNPP: 6 },
+        '15:24',
+        7
+      )
     ],
     '15:24'
   ),
@@ -144,9 +179,30 @@ export const units: Unit[] = [
     'Ward 02 · Ikeja',
     'corroborated',
     [
-      sheet('LA-12-02-007', 'Funke Ade', 'PDP', { APC: 164, LP: 243, PDP: 71, NNPP: 12 }, '15:30', 8),
-      sheet('LA-12-02-007', 'Garba Musa', 'NNPP', { APC: 164, LP: 243, PDP: 71, NNPP: 12 }, '15:33', 9),
-      sheet('LA-12-02-007', 'Hauwa Bello', 'APC', { APC: 164, LP: 243, PDP: 71, NNPP: 12 }, '15:35', 10)
+      sheet(
+        'LA-12-02-007',
+        'Funke Ade',
+        'PDP',
+        { APC: 164, LP: 243, PDP: 71, NNPP: 12 },
+        '15:30',
+        8
+      ),
+      sheet(
+        'LA-12-02-007',
+        'Garba Musa',
+        'NNPP',
+        { APC: 164, LP: 243, PDP: 71, NNPP: 12 },
+        '15:33',
+        9
+      ),
+      sheet(
+        'LA-12-02-007',
+        'Hauwa Bello',
+        'APC',
+        { APC: 164, LP: 243, PDP: 71, NNPP: 12 },
+        '15:35',
+        10
+      )
     ],
     '15:35'
   ),
@@ -155,7 +211,16 @@ export const units: Unit[] = [
     'Surulere Town Hall',
     'Ward 08 · Surulere',
     'pending',
-    [sheet('LA-20-08-031', 'Ifeoma Kalu', 'LP', { APC: 97, LP: 276, PDP: 51, NNPP: 4 }, '15:38', 11)],
+    [
+      sheet(
+        'LA-20-08-031',
+        'Ifeoma Kalu',
+        'LP',
+        { APC: 97, LP: 276, PDP: 51, NNPP: 4 },
+        '15:38',
+        11
+      )
+    ],
     '15:38'
   ),
   unit(
@@ -164,8 +229,22 @@ export const units: Unit[] = [
     'Ward 08 · Surulere',
     'corroborated',
     [
-      sheet('LA-20-08-033', 'Jide Olu', 'APC', { APC: 188, LP: 205, PDP: 66, NNPP: 7 }, '15:41', 12),
-      sheet('LA-20-08-033', 'Kemi Lawal', 'PDP', { APC: 188, LP: 205, PDP: 66, NNPP: 7 }, '15:44', 13)
+      sheet(
+        'LA-20-08-033',
+        'Jide Olu',
+        'APC',
+        { APC: 188, LP: 205, PDP: 66, NNPP: 7 },
+        '15:41',
+        12
+      ),
+      sheet(
+        'LA-20-08-033',
+        'Kemi Lawal',
+        'PDP',
+        { APC: 188, LP: 205, PDP: 66, NNPP: 7 },
+        '15:44',
+        13
+      )
     ],
     '15:44'
   ),
@@ -174,21 +253,98 @@ export const units: Unit[] = [
     'Ebute Metta Health Centre',
     'Ward 03 · Mainland',
     'pending',
-    [sheet('LA-07-03-015', 'Lanre Ajayi', 'APC', { APC: 230, LP: 150, PDP: 45, NNPP: 10 }, '15:47', 14)],
+    [
+      sheet(
+        'LA-07-03-015',
+        'Lanre Ajayi',
+        'APC',
+        { APC: 230, LP: 150, PDP: 45, NNPP: 10 },
+        '15:47',
+        14
+      )
+    ],
     '15:47'
   )
 ]
 
 export const members: Member[] = [
-  { key: hex(20), name: 'APC situation room', party: 'APC', role: 'desk', added: '09:02', state: 'active' },
-  { key: hex(21), name: 'LP situation room', party: 'LP', role: 'desk', added: '09:04', state: 'active' },
-  { key: hex(22), name: 'PDP situation room', party: 'PDP', role: 'desk', added: '09:05', state: 'active' },
-  { key: hex(23), name: 'NNPP situation room', party: 'NNPP', role: 'desk', added: '09:11', state: 'active' },
-  { key: me.key, name: 'Ada Okafor', party: 'LP', role: 'agent', unit: 'LA-01-05-012', added: '10:14', state: 'active' },
-  { key: hex(5), name: 'Ngozi Obi', party: 'LP', role: 'agent', unit: 'LA-01-05-019', added: '10:20', state: 'active' },
-  { key: hex(6), name: 'Dayo Coker', party: 'LP', role: 'agent', unit: 'LA-12-02-004', added: '10:22', state: 'active' },
-  { key: hex(11), name: 'Ifeoma Kalu', party: 'LP', role: 'agent', unit: 'LA-20-08-031', added: '10:31', state: 'active' },
-  { key: hex(30), name: 'Musa Danjuma', party: 'LP', role: 'agent', unit: 'LA-07-03-016', added: '15:49', state: 'adding' }
+  {
+    key: hex(20),
+    name: 'APC situation room',
+    party: 'APC',
+    role: 'desk',
+    added: '09:02',
+    state: 'active'
+  },
+  {
+    key: hex(21),
+    name: 'LP situation room',
+    party: 'LP',
+    role: 'desk',
+    added: '09:04',
+    state: 'active'
+  },
+  {
+    key: hex(22),
+    name: 'PDP situation room',
+    party: 'PDP',
+    role: 'desk',
+    added: '09:05',
+    state: 'active'
+  },
+  {
+    key: hex(23),
+    name: 'NNPP situation room',
+    party: 'NNPP',
+    role: 'desk',
+    added: '09:11',
+    state: 'active'
+  },
+  {
+    key: me.key,
+    name: 'Ada Okafor',
+    party: 'LP',
+    role: 'agent',
+    unit: 'LA-01-05-012',
+    added: '10:14',
+    state: 'active'
+  },
+  {
+    key: hex(5),
+    name: 'Ngozi Obi',
+    party: 'LP',
+    role: 'agent',
+    unit: 'LA-01-05-019',
+    added: '10:20',
+    state: 'active'
+  },
+  {
+    key: hex(6),
+    name: 'Dayo Coker',
+    party: 'LP',
+    role: 'agent',
+    unit: 'LA-12-02-004',
+    added: '10:22',
+    state: 'active'
+  },
+  {
+    key: hex(11),
+    name: 'Ifeoma Kalu',
+    party: 'LP',
+    role: 'agent',
+    unit: 'LA-20-08-031',
+    added: '10:31',
+    state: 'active'
+  },
+  {
+    key: hex(30),
+    name: 'Musa Danjuma',
+    party: 'LP',
+    role: 'agent',
+    unit: 'LA-07-03-016',
+    added: '15:49',
+    state: 'adding'
+  }
 ]
 
 export function totals(list: Unit[]) {
@@ -206,4 +362,16 @@ export function shortKey(key: string) {
 
 export function sum(votes: Votes) {
   return Object.values(votes).reduce((a, b) => a + (b || 0), 0)
+}
+
+// Names for polling-unit codes the app knows, plus sample figures for the
+// camera's stand-in sheet. Codes it does not know show as themselves.
+export function unitInfo(code: string) {
+  const known = units.find((u) => u.unit === code)
+  return {
+    unit: code,
+    place: known?.place ?? code,
+    ward: known?.ward ?? '',
+    sample: known?.claims[0].votes ?? units[0].claims[0].votes
+  }
 }

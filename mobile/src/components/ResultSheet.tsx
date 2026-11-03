@@ -17,7 +17,16 @@ type Props = {
   tilt?: number
 }
 
-export function ResultSheet({ unit, place, votes, seals = [], stamp = false, sealColor, width = 320, tilt = 0 }: Props) {
+export function ResultSheet({
+  unit,
+  place,
+  votes,
+  seals = [],
+  stamp = false,
+  sealColor,
+  width = 320,
+  tilt = 0
+}: Props) {
   const k = width / 320 // everything scales with the sheet
   const rows = PARTIES.filter((p) => !votes || votes[p] !== undefined)
   const total = votes ? sum(votes) : null
@@ -48,15 +57,22 @@ export function ResultSheet({ unit, place, votes, seals = [], stamp = false, sea
 
       <View style={[s.table, { borderRadius: 3 * k }]}>
         {rows.map((p, i) => (
-          <View key={p} style={[s.row, { height: 26 * k, borderTopWidth: i ? StyleSheet.hairlineWidth : 0 }]}>
-            <Text style={[s.party, { fontSize: 11 * k, width: 52 * k, paddingLeft: 8 * k }]}>{p}</Text>
+          <View
+            key={p}
+            style={[s.row, { height: 26 * k, borderTopWidth: i ? StyleSheet.hairlineWidth : 0 }]}
+          >
+            <Text style={[s.party, { fontSize: 11 * k, width: 52 * k, paddingLeft: 8 * k }]}>
+              {p}
+            </Text>
             <View style={s.cell}>
               <Text style={[s.ink, { fontSize: 17 * k }]}>{votes ? votes[p] : ''}</Text>
             </View>
           </View>
         ))}
         <View style={[s.row, s.totalRow, { height: 28 * k }]}>
-          <Text style={[s.party, { fontSize: 11 * k, width: 52 * k, paddingLeft: 8 * k }]}>Total</Text>
+          <Text style={[s.party, { fontSize: 11 * k, width: 52 * k, paddingLeft: 8 * k }]}>
+            Total
+          </Text>
           <View style={s.cell}>
             <Text style={[s.ink, { fontSize: 18 * k }]}>{total ?? ''}</Text>
           </View>
@@ -78,7 +94,14 @@ export function ResultSheet({ unit, place, votes, seals = [], stamp = false, sea
         <View style={[s.seals, { right: 12 * k, bottom: 4 * k }]} pointerEvents='none'>
           {seals.map((p, i) => (
             <View key={p} style={{ marginLeft: i ? -18 * k : 0, marginTop: (i % 2) * 8 * k }}>
-              <Seal party={p} size={58 * k} tilt={[-12, 8, -4, 14][i % 4]} stamp={stamp} delay={260 + i * 220} color={sealColor ?? c.inkGreen} />
+              <Seal
+                party={p}
+                size={58 * k}
+                tilt={[-12, 8, -4, 14][i % 4]}
+                stamp={stamp}
+                delay={260 + i * 220}
+                color={sealColor ?? c.inkGreen}
+              />
             </View>
           ))}
         </View>
@@ -113,7 +136,11 @@ const s = StyleSheet.create({
   value: { color: c.paperText, fontFamily: 'Menlo', flexShrink: 1 },
   table: { borderWidth: StyleSheet.hairlineWidth, borderColor: c.paperLine, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', borderTopColor: c.paperLine },
-  totalRow: { borderTopWidth: 1, borderTopColor: c.paperLine, backgroundColor: 'rgba(31,27,22,0.04)' },
+  totalRow: {
+    borderTopWidth: 1,
+    borderTopColor: c.paperLine,
+    backgroundColor: 'rgba(31,27,22,0.04)'
+  },
   party: { color: c.paperText, fontWeight: '600' },
   cell: {
     flex: 1,
@@ -125,7 +152,12 @@ const s = StyleSheet.create({
   },
   ink: { color: c.ballpoint, fontFamily: handwriting, ...type.figure },
   signs: { flexDirection: 'row' },
-  signLine: { flex: 1, justifyContent: 'flex-end', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.paperLine },
+  signLine: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.paperLine
+  },
   signLabel: { color: c.paperMuted },
   seals: { position: 'absolute', flexDirection: 'row' }
 })

@@ -75,7 +75,15 @@ export function Seal({ party, size = 44, tilt = -8, color, stamp = false, delay 
 }
 
 // Overlapping seals, like stamps pressed one after another
-export function SealRow({ parties, size = 28, stamp = false }: { parties: string[]; size?: number; stamp?: boolean }) {
+export function SealRow({
+  parties,
+  size = 28,
+  stamp = false
+}: {
+  parties: string[]
+  size?: number
+  stamp?: boolean
+}) {
   return (
     <Animated.View style={{ flexDirection: 'row' }}>
       {parties.map((p, i) => (

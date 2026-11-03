@@ -33,7 +33,12 @@ export function Glass({
 }) {
   if (liquid) {
     return (
-      <GlassView style={style} glassEffectStyle='regular' isInteractive={interactive} tintColor={tint}>
+      <GlassView
+        style={style}
+        glassEffectStyle='regular'
+        isInteractive={interactive}
+        tintColor={tint}
+      >
         {children}
       </GlassView>
     )
@@ -45,7 +50,15 @@ export function Glass({
   )
 }
 
-export function Icon({ name, size = 18, color = c.secondary }: { name: SFSymbol; size?: number; color?: any }) {
+export function Icon({
+  name,
+  size = 18,
+  color = c.secondary
+}: {
+  name: SFSymbol
+  size?: number
+  color?: any
+}) {
   return <SymbolView name={name} size={size} tintColor={color} />
 }
 
@@ -59,9 +72,25 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>
 }
 
-export function Button({ label, onPress, kind = 'primary', icon, busy, disabled, style }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  kind = 'primary',
+  icon,
+  busy,
+  disabled,
+  style
+}: ButtonProps) {
   const fg =
-    kind === 'primary' ? c.onAccent : kind === 'plain' ? c.accent : kind === 'destructive' ? c.disputed : kind === 'glass' ? '#FFFFFF' : c.text
+    kind === 'primary'
+      ? c.onAccent
+      : kind === 'plain'
+        ? c.accent
+        : kind === 'destructive'
+          ? c.disputed
+          : kind === 'glass'
+            ? '#FFFFFF'
+            : c.text
   const content = (
     <View style={s.buttonInner}>
       {busy ? (
@@ -103,7 +132,13 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[s.card, style]}>{children}</View>
 }
 
-export function SectionTitle({ children, trailing }: { children: ReactNode; trailing?: ReactNode }) {
+export function SectionTitle({
+  children,
+  trailing
+}: {
+  children: ReactNode
+  trailing?: ReactNode
+}) {
   return (
     <View style={s.sectionTitle}>
       <Text style={[type.title, { color: c.text }]}>{children}</Text>
@@ -130,7 +165,11 @@ export function Row({
   trailing?: ReactNode
 }) {
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.row, pressed && { backgroundColor: c.fill }]}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [s.row, pressed && { backgroundColor: c.fill }]}
+    >
       {icon && (
         <View style={s.rowIcon}>
           <Icon name={icon} size={18} color={c.accent} />
@@ -147,7 +186,9 @@ export function Row({
             </Text>
           ) : null}
         </View>
-        {value ? <Text style={[type.body, type.figure, { color: c.secondary }]}>{value}</Text> : null}
+        {value ? (
+          <Text style={[type.body, type.figure, { color: c.secondary }]}>{value}</Text>
+        ) : null}
         {trailing}
         {onPress && <Icon name='chevron.right' size={13} color={c.muted} />}
       </View>
@@ -187,13 +228,25 @@ export function Empty({
     <View style={s.empty}>
       <Icon name={icon} size={40} color={c.muted} />
       <Text style={[type.title, { color: c.text, textAlign: 'center' }]}>{title}</Text>
-      {body ? <Text style={[type.subhead, { color: c.secondary, textAlign: 'center', maxWidth: 320 }]}>{body}</Text> : null}
+      {body ? (
+        <Text style={[type.subhead, { color: c.secondary, textAlign: 'center', maxWidth: 320 }]}>
+          {body}
+        </Text>
+      ) : null}
       {action}
     </View>
   )
 }
 
-export function Mark({ size = 40, color, on = c.paper }: { size?: number; color?: string; on?: string }) {
+export function Mark({
+  size = 40,
+  color,
+  on = c.paper
+}: {
+  size?: number
+  color?: string
+  on?: string
+}) {
   const scheme = useColorScheme()
   color = color ?? sealInk(scheme)
   return (
@@ -220,8 +273,18 @@ const s = StyleSheet.create({
     paddingHorizontal: space.xxl,
     justifyContent: 'center'
   },
-  buttonInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s },
-  card: { backgroundColor: c.card, borderRadius: radius.card, borderCurve: 'continuous', overflow: 'hidden' },
+  buttonInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.s
+  },
+  card: {
+    backgroundColor: c.card,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    overflow: 'hidden'
+  },
   sectionTitle: {
     flexDirection: 'row',
     alignItems: 'baseline',

@@ -33,7 +33,9 @@ export default function Scan() {
       ) : (
         <View style={[StyleSheet.absoluteFill, s.denied]}>
           <Icon name='camera' size={36} color='rgba(255,255,255,0.6)' />
-          <Text style={[type.headline, { color: '#fff', textAlign: 'center' }]}>Camera access is off</Text>
+          <Text style={[type.headline, { color: '#fff', textAlign: 'center' }]}>
+            Camera access is off
+          </Text>
           {permission && !permission.canAskAgain && (
             <Button label='Open Settings' kind='glass' onPress={() => Linking.openSettings()} />
           )}
@@ -67,14 +69,33 @@ const L = 36
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   denied: { alignItems: 'center', justifyContent: 'center', gap: space.m, padding: space.xxl },
-  frame: { position: 'absolute', top: '50%', left: '50%', width: 260, height: 260, marginLeft: -130, marginTop: -150 },
+  frame: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    width: 260,
+    height: 260,
+    marginLeft: -130,
+    marginTop: -150
+  },
   corner: { position: 'absolute', width: L, height: L, borderColor: '#fff' },
   tl: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 16 },
   tr: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 16 },
   bl: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 16 },
-  br: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 16 },
+  br: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 4,
+    borderRightWidth: 4,
+    borderBottomRightRadius: 16
+  },
   chrome: { flex: 1, justifyContent: 'space-between', padding: space.page },
-  close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  close: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   hint: { height: 36, paddingHorizontal: space.l, borderRadius: 18, justifyContent: 'center' }
 })
-

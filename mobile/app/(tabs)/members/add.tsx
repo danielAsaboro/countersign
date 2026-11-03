@@ -21,7 +21,13 @@ export default function AddMember() {
 
   const add = async () => {
     setBusy(true)
-    store.addMember({ key: key.trim(), name: name.trim(), party, role, unit: role === 'agent' ? unit.trim().toUpperCase() : undefined })
+    store.addMember({
+      key: key.trim(),
+      name: name.trim(),
+      party,
+      role,
+      unit: role === 'agent' ? unit.trim().toUpperCase() : undefined
+    })
     router.back()
   }
 
@@ -47,7 +53,10 @@ export default function AddMember() {
             autoCorrect={false}
             style={[type.body, type.mono, s.input, { fontSize: 14 }]}
           />
-          <Pressable onPress={async () => setKey((await Clipboard.getStringAsync()).trim())} hitSlop={8}>
+          <Pressable
+            onPress={async () => setKey((await Clipboard.getStringAsync()).trim())}
+            hitSlop={8}
+          >
             <Icon name='doc.on.clipboard' size={18} color={c.accent} />
           </Pressable>
           <Pressable onPress={() => setKey(store.me.key.split('').reverse().join(''))} hitSlop={8}>
@@ -77,7 +86,9 @@ export default function AddMember() {
         )}
       </View>
       {key.length > 0 && !valid && (
-        <Text style={[type.footnote, { color: c.disputed }]}>A key is 64 characters, 0 to 9 and a to f</Text>
+        <Text style={[type.footnote, { color: c.disputed }]}>
+          A key is 64 characters, 0 to 9 and a to f
+        </Text>
       )}
 
       {convener && (
@@ -85,7 +96,12 @@ export default function AddMember() {
           <Text style={[type.footnote, s.label]}>Role</Text>
           <View style={s.chips}>
             {(['desk', 'agent'] as const).map((r) => (
-              <Chip key={r} label={r === 'desk' ? 'Party desk' : 'Agent'} on={role === r} onPress={() => setRole(r)} />
+              <Chip
+                key={r}
+                label={r === 'desk' ? 'Party desk' : 'Agent'}
+                on={role === r}
+                onPress={() => setRole(r)}
+              />
             ))}
           </View>
           <Text style={[type.footnote, s.label]}>Party</Text>
@@ -111,18 +127,31 @@ export default function AddMember() {
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[s.chip, on && { backgroundColor: c.accent }]}>
-      <Text style={[type.subhead, { color: on ? c.onAccent : c.text, fontWeight: '500' }]}>{label}</Text>
+      <Text style={[type.subhead, { color: on ? c.onAccent : c.text, fontWeight: '500' }]}>
+        {label}
+      </Text>
     </Pressable>
   )
 }
 
 const s = StyleSheet.create({
   page: { padding: space.page, gap: space.m },
-  group: { backgroundColor: c.card, borderRadius: radius.card, borderCurve: 'continuous', paddingLeft: space.l },
+  group: {
+    backgroundColor: c.card,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    paddingLeft: space.l
+  },
   field: { flexDirection: 'row', alignItems: 'center', gap: space.l, paddingRight: space.l },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator },
   input: { flex: 1, height: 52, color: c.text },
   label: { color: c.secondary, marginTop: space.s, marginLeft: space.l },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  chip: { height: 36, paddingHorizontal: space.l, borderRadius: 18, backgroundColor: c.fill, justifyContent: 'center' }
+  chip: {
+    height: 36,
+    paddingHorizontal: space.l,
+    borderRadius: 18,
+    backgroundColor: c.fill,
+    justifyContent: 'center'
+  }
 })

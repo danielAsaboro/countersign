@@ -42,13 +42,22 @@ export default function Members() {
         <Empty
           icon='person.badge.plus'
           title={tab === 'agent' ? 'No agents yet' : 'No party desks yet'}
-          body={tab === 'agent' ? 'Scan an agent’s key from their phone to let them submit sheets' : 'Scan each party situation room’s key to add it'}
+          body={
+            tab === 'agent'
+              ? 'Scan an agent’s key from their phone to let them submit sheets'
+              : 'Scan each party situation room’s key to add it'
+          }
         />
       ) : (
         <Card>
           {list.map((m, i) => (
             <View key={m.key} style={[s.row, i < list.length - 1 && s.rule]}>
-              <Seal party={m.party} size={38} tilt={0} color={m.state === 'adding' ? '#8E8E93' : undefined} />
+              <Seal
+                party={m.party}
+                size={38}
+                tilt={0}
+                color={m.state === 'adding' ? '#8E8E93' : undefined}
+              />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[type.headline, { color: c.text }]}>{m.name}</Text>
                 <Text style={[type.footnote, { color: c.secondary }]}>
@@ -62,7 +71,9 @@ export default function Members() {
                   <Text style={[type.footnote, { color: c.secondary }]}>Adding</Text>
                 </View>
               ) : (
-                <Text style={[type.footnote, type.figure, { color: c.muted }]}>Added {m.added}</Text>
+                <Text style={[type.footnote, type.figure, { color: c.muted }]}>
+                  {m.added ? `Added ${m.added}` : m.role === 'desk' ? 'Indexer' : 'Agent'}
+                </Text>
               )}
             </View>
           ))}
@@ -84,7 +95,13 @@ const s = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 }
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l, minHeight: 64 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.m,
+    padding: space.l,
+    minHeight: 64
+  },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator },
   adding: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   card: { borderRadius: radius.card }

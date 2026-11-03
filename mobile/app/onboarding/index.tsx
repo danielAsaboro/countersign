@@ -57,10 +57,18 @@ export default function Welcome() {
               <View style={[s.visual, { height: visual * 1.05 }]}>
                 {i === 0 && (
                   <View>
-                    <ResultSheet unit='LA-01-05-012' place='Agege Primary School I' votes={votes} width={visual * 0.82} tilt={-2} />
+                    <ResultSheet
+                      unit='LA-01-05-012'
+                      place='Agege Primary School I'
+                      votes={votes}
+                      width={visual * 0.82}
+                      tilt={-2}
+                    />
                     <Glass style={s.signedChip}>
                       <Icon name='signature' size={15} color={c.accent} />
-                      <Text style={[type.footnote, { color: c.text, fontWeight: '500' }]}>Signed by Ada Okafor · LP</Text>
+                      <Text style={[type.footnote, { color: c.text, fontWeight: '500' }]}>
+                        Signed by Ada Okafor · LP
+                      </Text>
                     </Glass>
                   </View>
                 )}
@@ -86,8 +94,12 @@ export default function Welcome() {
                 )}
               </View>
               <View style={s.copy}>
-                <Text style={[type.largeTitle, { color: c.text, textAlign: 'center' }]}>{p.title}</Text>
-                <Text style={[type.body, { color: c.secondary, textAlign: 'center' }]}>{p.body}</Text>
+                <Text style={[type.largeTitle, { color: c.text, textAlign: 'center' }]}>
+                  {p.title}
+                </Text>
+                <Text style={[type.body, { color: c.secondary, textAlign: 'center' }]}>
+                  {p.body}
+                </Text>
               </View>
             </View>
           ))}
@@ -96,10 +108,20 @@ export default function Welcome() {
         <View style={s.footer}>
           <View style={s.dots}>
             {pages.map((_, i) => (
-              <View key={i} style={[s.dot, { backgroundColor: i === page ? c.accent : c.fill, width: i === page ? 20 : 8 }]} />
+              <View
+                key={i}
+                style={[
+                  s.dot,
+                  { backgroundColor: i === page ? c.accent : c.fill, width: i === page ? 20 : 8 }
+                ]}
+              />
             ))}
           </View>
-          <Button label={page === pages.length - 1 ? 'Get started' : 'Continue'} onPress={next} style={s.cta} />
+          <Button
+            label={page === pages.length - 1 ? 'Get started' : 'Continue'}
+            onPress={next}
+            style={s.cta}
+          />
         </View>
       </SafeAreaView>
     </View>
@@ -107,7 +129,13 @@ export default function Welcome() {
 }
 
 const s = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, paddingTop: space.s },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.s,
+    paddingTop: space.s
+  },
   page: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 32 },
   visual: { alignItems: 'center', justifyContent: 'center' },
   signedChip: {
@@ -122,7 +150,12 @@ const s = StyleSheet.create({
     borderRadius: 18
   },
   copy: { gap: space.m, maxWidth: 520 },
-  footer: { paddingHorizontal: space.page, paddingBottom: space.l, gap: space.xxl, alignItems: 'center' },
+  footer: {
+    paddingHorizontal: space.page,
+    paddingBottom: space.l,
+    gap: space.xxl,
+    alignItems: 'center'
+  },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { height: 8, borderRadius: 4 },
   cta: { maxWidth: 480, width: '100%' }

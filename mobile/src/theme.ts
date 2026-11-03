@@ -31,7 +31,8 @@ export const c = {
   ballpoint: '#1D3F8F'
 } satisfies Record<string, ColorValue>
 
-export const sealInk = (scheme: string | null | undefined) => (scheme === 'dark' ? c.inkGreenDark : c.inkGreen)
+export const sealInk = (scheme: string | null | undefined) =>
+  scheme === 'dark' ? c.inkGreenDark : c.inkGreen
 
 export const statusColor = {
   corroborated: c.accent,

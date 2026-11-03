@@ -5,7 +5,13 @@ import { useStore, type Feed, type Network, type RoleKind } from '../src/store'
 // Opens any screen in a given state, for design review:
 // countersign://demo?to=/results&role=desk&network=offline&feed=empty
 export default function Demo() {
-  const p = useLocalSearchParams<{ to?: string; role?: RoleKind; network?: Network; feed?: Feed; send?: 'succeeds' | 'refused' }>()
+  const p = useLocalSearchParams<{
+    to?: string
+    role?: RoleKind
+    network?: Network
+    feed?: Feed
+    send?: 'succeeds' | 'refused'
+  }>()
   const store = useStore()
   const [ready, setReady] = useState(false)
 

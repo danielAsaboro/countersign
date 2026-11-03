@@ -81,7 +81,7 @@ It prints its **writer key**. Back in the convener's terminal:
 > add-desk <lp desk writer key> LP LP situation room
 ```
 
-Start an agent the same way, and add it from the LP desk with `add-agent <agent writer key> LP Ada`. Once the agent shows `role agent LP` (run `whoami`), it can submit:
+Start an agent the same way, and add it from the LP desk with `add-agent <agent writer key> LP LA-01-05-012 Ada`. Once the agent shows `role agent LP` (run `whoami`), it can submit:
 
 ```
 > submit LA-01-05-012 ./ec8a.jpg APC=120 LP=301 PDP=98
@@ -94,6 +94,19 @@ node bin/countersign.js --storage ./data/press --join <election key> --watch
 ```
 
 `rejected` lists any write the rules refused, with the reason.
+
+## The iPad app
+
+`mobile/` is an Expo app. The peer itself is `mobile/worklet.mjs`, which runs the same `lib/countersign.js` inside a Bare worklet (react-native-bare-kit), so the iPad is a full peer: its own Corestore, Autobase writer, Hyperblobs photo core and Hyperswarm connection. The screens read the worklet's view over IPC (`mobile/src/live.ts`).
+
+```bash
+cd mobile
+npm run device -- <device id>          # build, sign and install on a connected iPad or iPhone
+```
+
+On a simulator, `-join <election key>` opens straight into joining, and `-demo "to=/results&feed=empty"` runs the screens on sample data for design review instead of the network.
+
+Tested end to end on 2026-11-03: a Mac convener and a Mac PDP agent (the CLI) and the iPad app as an LP agent, over the public HyperDHT. The iPad found the election, was added by the convener, both agents signed the same figures, and the unit turned corroborated on every peer. Each side fetched the other's photo and checked its hash.
 
 ## What this does not solve yet
 

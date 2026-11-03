@@ -1,8 +1,19 @@
 import { Stack, useLocalSearchParams } from 'expo-router'
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { useState } from 'react'
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions
+} from 'react-native'
 import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Seal } from '../../../src/components/Seal'
-import { Card, Empty, StatusLabel } from '../../../src/components/ui'
+import { Card, Empty, Icon, StatusLabel } from '../../../src/components/ui'
 import { PARTIES, shortKey, sum, type Claim, type Unit } from '../../../src/mock'
 import { useStore } from '../../../src/store'
 import { c, space, statusColor, type } from '../../../src/theme'
@@ -22,13 +33,15 @@ function explain(u: Unit) {
 // Stamp ink for seals on figures that do not count yet
 const INK = '#5B6270'
 
-const join = (p: string[]) => (p.length < 2 ? p.join('') : `${p.slice(0, -1).join(', ')} and ${p[p.length - 1]}`)
+const join = (p: string[]) =>
+  p.length < 2 ? p.join('') : `${p.slice(0, -1).join(', ')} and ${p[p.length - 1]}`
 
 export default function UnitScreen() {
   const { unit } = useLocalSearchParams<{ unit: string }>()
   const store = useStore()
   const { width } = useWindowDimensions()
   const u = store.unit(unit)
+  const [viewer, setViewer] = useState<string | null>(null)
 
   if (!u) return <Empty icon='questionmark.folder' title='Polling unit not found' />
 
@@ -47,7 +60,11 @@ export default function UnitScreen() {
         <Text style={[type.body, { color: c.text }]}>{explain(u)}</Text>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.sheets}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.sheets}
+      >
         {claims.map((cl, i) => (
           <View key={i} style={{ gap: space.m, alignItems: 'center' }}>
             <ResultSheet
@@ -60,7 +77,9 @@ export default function UnitScreen() {
               tilt={claims.length > 1 ? (i ? 1.2 : -1.2) : 0}
             />
             {claims.length > 1 && (
-              <Text style={[type.footnote, { color: c.secondary }]}>Signed by {join(cl.parties)}</Text>
+              <Text style={[type.footnote, { color: c.secondary }]}>
+                Signed by {join(cl.parties)}
+              </Text>
             )}
           </View>
         ))}
@@ -71,8 +90,25 @@ export default function UnitScreen() {
       <Text style={[type.title, { color: c.text, marginTop: space.s }]}>Sheets</Text>
       <Card>
         {u.sheets.map((sh, i) => (
-          <View key={sh.id} style={[s.sheetRow, i < u.sheets.length - 1 && s.rule]}>
-            <Seal party={sh.party} size={36} tilt={0} color={u.status === 'corroborated' && u.claims[0].parties.includes(sh.party) ? undefined : INK} />
+          <Pressable
+            key={sh.id}
+            onPress={() => openPhoto(sh.agent)}
+            style={({ pressed }) => [
+              s.sheetRow,
+              i < u.sheets.length - 1 && s.rule,
+              pressed && { backgroundColor: c.fill }
+            ]}
+          >
+            <Seal
+              party={sh.party}
+              size={36}
+              tilt={0}
+              color={
+                u.status === 'corroborated' && u.claims[0].parties.includes(sh.party)
+                  ? undefined
+                  : INK
+              }
+            />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.headline, { color: c.text }]}>{sh.name}</Text>
               <Text style={[type.footnote, { color: c.secondary }]}>
@@ -80,12 +116,53 @@ export default function UnitScreen() {
               </Text>
             </View>
             <Text style={[type.body, type.figure, { color: c.secondary }]}>{sum(sh.votes)}</Text>
-          </View>
+            <Icon name='photo' size={17} color={c.muted} />
+          </Pressable>
         ))}
       </Card>
+      <Modal
+        visible={viewer !== null}
+        animationType='fade'
+        transparent
+        onRequestClose={() => setViewer(null)}
+      >
+        <Pressable style={s.viewer} onPress={() => setViewer(null)}>
+          {viewer === 'loading' ? (
+            <ActivityIndicator color='#fff' />
+          ) : viewer === 'none' ? (
+            <Text style={[type.body, { color: '#fff' }]}>
+              The photo has not reached this iPad yet
+            </Text>
+          ) : viewer ? (
+            isImage(viewer) ? (
+              <Image
+                source={{ uri: `data:image/jpeg;base64,${viewer}` }}
+                style={s.photo}
+                resizeMode='contain'
+              />
+            ) : (
+              <Text style={[type.body, { color: '#fff' }]}>
+                Sample sheet, no camera photo attached
+              </Text>
+            )
+          ) : null}
+        </Pressable>
+      </Modal>
     </ScrollView>
   )
+
+  async function openPhoto(agent: string) {
+    setViewer('loading')
+    try {
+      setViewer((await store.photo(u!.unit, agent)) || 'none')
+    } catch {
+      setViewer('none')
+    }
+  }
 }
+
+// JPEGs start with FF D8 FF, which is /9j/ in base64
+const isImage = (b64: string) => b64.startsWith('/9j/') || b64.startsWith('iVBOR')
 
 // Side-by-side figures, with the cells that differ in stamp red
 function Compare({ claims, accepted }: { claims: Claim[]; accepted: boolean }) {
@@ -94,7 +171,14 @@ function Compare({ claims, accepted }: { claims: Claim[]; accepted: boolean }) {
       <View style={s.cmpRow}>
         <Text style={[type.footnote, s.cmpParty, { color: c.secondary }]}>Party</Text>
         {claims.map((cl, i) => (
-          <Text key={i} style={[type.footnote, s.cmpCell, { color: i === 0 && accepted ? statusColor.corroborated : c.secondary }]}>
+          <Text
+            key={i}
+            style={[
+              type.footnote,
+              s.cmpCell,
+              { color: i === 0 && accepted ? statusColor.corroborated : c.secondary }
+            ]}
+          >
             {join(cl.parties)}
           </Text>
         ))}
@@ -106,7 +190,15 @@ function Compare({ claims, accepted }: { claims: Claim[]; accepted: boolean }) {
           <View key={p} style={s.cmpRow}>
             <Text style={[type.headline, s.cmpParty, { color: c.text }]}>{p}</Text>
             {values.map((v, i) => (
-              <Text key={i} style={[type.body, type.figure, s.cmpCell, { color: differs ? c.disputed : c.text }]}>
+              <Text
+                key={i}
+                style={[
+                  type.body,
+                  type.figure,
+                  s.cmpCell,
+                  { color: differs ? c.disputed : c.text }
+                ]}
+              >
                 {v ?? '—'}
               </Text>
             ))}
@@ -124,5 +216,13 @@ const s = StyleSheet.create({
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator },
   cmpRow: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
   cmpParty: { width: 72 },
-  cmpCell: { flex: 1, textAlign: 'right' }
+  cmpCell: { flex: 1, textAlign: 'right' },
+  viewer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.88)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24
+  },
+  photo: { width: '100%', height: '100%' }
 })

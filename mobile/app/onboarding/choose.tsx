@@ -34,7 +34,10 @@ export default function Choose() {
           <Pressable
             key={o.title}
             onPress={o.go}
-            style={({ pressed }) => [s.option, pressed && { transform: [{ scale: 0.985 }], opacity: 0.9 }]}
+            style={({ pressed }) => [
+              s.option,
+              pressed && { transform: [{ scale: 0.985 }], opacity: 0.9 }
+            ]}
           >
             <View style={s.icon}>
               <Icon name={o.icon} size={22} color={c.accent} />
@@ -52,7 +55,14 @@ export default function Choose() {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: space.page, paddingTop: 72, gap: space.xxl, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  wrap: {
+    padding: space.page,
+    paddingTop: 72,
+    gap: space.xxl,
+    maxWidth: 640,
+    width: '100%',
+    alignSelf: 'center'
+  },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

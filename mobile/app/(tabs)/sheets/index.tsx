@@ -16,7 +16,13 @@ export default function MySheets() {
           icon='doc.text.viewfinder'
           title='No sheets sent yet'
           body='Photograph your polling unit’s result sheet once the presiding officer has signed it'
-          action={<Button label='Photograph a sheet' icon='camera' onPress={() => router.navigate('/capture')} />}
+          action={
+            <Button
+              label='Photograph a sheet'
+              icon='camera'
+              onPress={() => router.navigate('/capture')}
+            />
+          }
         />
       ) : (
         store.mine.map((sh) => {
@@ -26,7 +32,9 @@ export default function MySheets() {
           return (
             <Pressable
               key={sh.id}
-              onPress={() => router.navigate({ pathname: '/results/[unit]', params: { unit: sh.unit } })}
+              onPress={() =>
+                router.navigate({ pathname: '/results/[unit]', params: { unit: sh.unit } })
+              }
               style={({ pressed }) => [s.item, pressed && { opacity: 0.85 }]}
             >
               <View style={s.thumb}>
@@ -65,5 +73,12 @@ const s = StyleSheet.create({
     borderRadius: radius.panel,
     borderCurve: 'continuous'
   },
-  thumb: { width: 150, height: 150, overflow: 'hidden', borderRadius: 8, alignItems: 'center', paddingTop: 4 }
+  thumb: {
+    width: 150,
+    height: 150,
+    overflow: 'hidden',
+    borderRadius: 8,
+    alignItems: 'center',
+    paddingTop: 4
+  }
 })

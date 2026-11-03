@@ -1,31 +1,43 @@
 import * as Haptics from 'expo-haptics'
+import { File } from 'expo-file-system'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Icon } from '../../../src/components/ui'
-import { units, type Votes } from '../../../src/mock'
+import { unitInfo, type Votes } from '../../../src/mock'
 import { useStore, type SendOutcome } from '../../../src/store'
 import { c, space, type } from '../../../src/theme'
 
 type Step = 'signing' | 'sending'
 
 export default function Sent() {
-  const { votes: raw } = useLocalSearchParams<{ votes: string }>()
+  const { votes: raw, photo } = useLocalSearchParams<{ votes: string; photo?: string }>()
   const votes: Votes = JSON.parse(raw || '{}')
   const store = useStore()
-  const unit = units.find((u) => u.unit === store.me.unit)!
+  const unit = unitInfo(store.me.unit)
   const [step, setStep] = useState<Step>('signing')
   const [result, setResult] = useState<{ outcome: SendOutcome; reason?: string } | null>(null)
 
   useEffect(() => {
-    store.submit({ unit: unit.unit, votes }, setStep).then((r) => {
+    let base64: string | undefined
+    try {
+      if (photo && photo !== 'mock') base64 = new File(photo).base64Sync()
+    } catch {}
+    store.submit({ unit: unit.unit, votes, photo: base64 }, setStep).then((r) => {
       Haptics.notificationAsync(
-        r.outcome === 'refused' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success
+        r.outcome === 'refused'
+          ? Haptics.NotificationFeedbackType.Error
+          : Haptics.NotificationFeedbackType.Success
       )
       setResult(r)
     })
   }, [])
+
+  // Did a rival already sign these exact figures?
+  const live = store.unit(unit.unit)
+  const counted =
+    live?.status === 'corroborated' && live.claims[0].parties.includes(store.party) ? live.claims[0] : null
 
   const done = () => {
     router.dismissAll()
@@ -38,7 +50,10 @@ export default function Sent() {
         <ResultSheet unit={unit.unit} place={unit.place} votes={votes} width={300} tilt={-1} />
         <View style={s.steps}>
           <StepRow label='Signing with your key' state={step === 'signing' ? 'busy' : 'done'} />
-          <StepRow label={`Sending to ${store.peers} peers`} state={step === 'sending' ? 'busy' : 'todo'} />
+          <StepRow
+            label={`Sending to ${store.peers} peers`}
+            state={step === 'sending' ? 'busy' : 'todo'}
+          />
         </View>
       </View>
     )
@@ -47,18 +62,36 @@ export default function Sent() {
   return (
     <ScrollView contentContainerStyle={s.center}>
       {result.outcome === 'sent' && (
-        <ResultSheet unit={unit.unit} place={unit.place} votes={votes} seals={[store.party]} stamp width={320} tilt={-1} />
+        <ResultSheet
+          unit={unit.unit}
+          place={unit.place}
+          votes={votes}
+          seals={counted ? counted.parties : [store.party]}
+          stamp
+          width={320}
+          tilt={-1}
+        />
       )}
-      {result.outcome === 'queued' && <Icon name='tray.and.arrow.down.fill' size={56} color={c.pending} />}
+      {result.outcome === 'queued' && (
+        <Icon name='tray.and.arrow.down.fill' size={56} color={c.pending} />
+      )}
       {result.outcome === 'refused' && <Icon name='xmark.seal.fill' size={56} color={c.disputed} />}
 
       <View style={{ gap: space.s, alignItems: 'center', maxWidth: 440 }}>
         <Text style={[type.largeTitle, { color: c.text, textAlign: 'center' }]}>
-          {result.outcome === 'sent' ? 'Signed and sent' : result.outcome === 'queued' ? 'Saved on this iPad' : 'Not accepted'}
+          {result.outcome === 'sent'
+            ? counted
+              ? 'Countersigned'
+              : 'Signed and sent'
+            : result.outcome === 'queued'
+              ? 'Saved on this iPad'
+              : 'Not accepted'}
         </Text>
         <Text style={[type.body, { color: c.secondary, textAlign: 'center' }]}>
           {result.outcome === 'sent'
-            ? 'The unit counts once an agent from another party signs the same figures'
+            ? counted
+              ? `${counted.parties.filter((p) => p !== store.party).join(', ')} had signed the same figures, so the unit counts now`
+              : 'The unit counts once an agent from another party signs the same figures'
             : result.outcome === 'queued'
               ? 'It is signed and goes out by itself when a peer is reachable'
               : result.reason}
@@ -106,7 +139,14 @@ function StepRow({ label, state }: { label: string; state: 'busy' | 'done' | 'to
 }
 
 const s = StyleSheet.create({
-  center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 32, padding: space.page, backgroundColor: c.bg },
+  center: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 32,
+    padding: space.page,
+    backgroundColor: c.bg
+  },
   steps: { gap: space.m, alignSelf: 'center' },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.m },
   actions: { maxWidth: 420, width: '100%', alignItems: 'stretch', gap: space.s }

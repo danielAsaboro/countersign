@@ -1,8 +1,21 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
-import { election, me, members as seedMembers, units as seedUnits, type Member, type Party, type Sheet, type Unit, type Votes } from './mock'
+import { Settings } from 'react-native'
+import { useLiveStore } from './live'
+import {
+  election,
+  me,
+  members as seedMembers,
+  units as seedUnits,
+  type Member,
+  type Party,
+  type Sheet,
+  type Unit,
+  type Votes
+} from './mock'
 
-// A stand-in for the peer. Every action takes about as long as the real one
-// would, so loading and sending states show up while designing.
+// Two stores with one shape: the live peer (src/live.ts), and a stand-in with
+// sample data for design review, used when the app is launched with -demo.
+// Every stand-in action takes about as long as the real one would.
 
 export type RoleKind = 'agent' | 'desk' | 'convener' | 'observer'
 export type Network = 'live' | 'syncing' | 'offline'
@@ -25,7 +38,7 @@ type State = {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-function useCountersign() {
+function useMockStore() {
   const [s, set] = useState<State>({
     onboarded: false,
     role: 'agent',
@@ -44,6 +57,8 @@ function useCountersign() {
 
   return useMemo(
     () => ({
+      live: false as const,
+      error: null as string | null,
       ...s,
       election,
       me,
@@ -65,8 +80,16 @@ function useCountersign() {
         setTimeout(() => patch({ feed: 'live' }), 1800)
       },
 
+      async startElection(_name: string, _convener: string) {
+        await wait(1400)
+      },
+
+      async photo(_unit: string, _agent: string): Promise<string | null> {
+        return null
+      },
+
       async submit(
-        sheet: { unit: string; votes: Votes },
+        sheet: { unit: string; votes: Votes; photo?: string },
         onStep: (step: 'signing' | 'sending') => void
       ): Promise<{ outcome: SendOutcome; reason?: string }> {
         onStep('signing')
@@ -95,7 +118,9 @@ function useCountersign() {
         patch({ members: [{ ...m, added, state: 'adding' }, ...state.current.members] })
         await wait(2000)
         patch({
-          members: state.current.members.map((x) => (x.key === m.key ? { ...x, state: 'active' } : x))
+          members: state.current.members.map((x) =>
+            x.key === m.key ? { ...x, state: 'active' } : x
+          )
         })
       },
 
@@ -111,12 +136,21 @@ function useCountersign() {
   )
 }
 
-type Store = ReturnType<typeof useCountersign>
+type Store = ReturnType<typeof useMockStore> | ReturnType<typeof useLiveStore>
 const Ctx = createContext<Store | null>(null)
 
+const demo = typeof Settings.get('demo') === 'string'
+
+function MockProvider({ children }: { children: ReactNode }) {
+  return <Ctx.Provider value={useMockStore()}>{children}</Ctx.Provider>
+}
+
+function LiveProvider({ children }: { children: ReactNode }) {
+  return <Ctx.Provider value={useLiveStore()}>{children}</Ctx.Provider>
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const store = useCountersign()
-  return <Ctx.Provider value={store}>{children}</Ctx.Provider>
+  return demo ? <MockProvider>{children}</MockProvider> : <LiveProvider>{children}</LiveProvider>
 }
 
 export function useStore() {

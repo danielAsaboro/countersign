@@ -12,9 +12,10 @@ export default function Start() {
   const [group, setGroup] = useState('')
   const [phase, setPhase] = useState<'form' | 'creating' | 'ready'>('form')
 
-  const create = () => {
+  const create = async () => {
     setPhase('creating')
-    setTimeout(() => setPhase('ready'), 1400)
+    await store.startElection(name.trim(), group.trim())
+    setPhase('ready')
   }
 
   if (phase === 'ready') {
@@ -40,7 +41,11 @@ export default function Start() {
   }
 
   return (
-    <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps='handled' contentInsetAdjustmentBehavior='automatic'>
+    <ScrollView
+      contentContainerStyle={s.wrap}
+      keyboardShouldPersistTaps='handled'
+      contentInsetAdjustmentBehavior='automatic'
+    >
       <Text style={[type.largeTitle, { color: c.text }]}>Start an election</Text>
       <View style={s.group}>
         <TextInput
@@ -58,14 +63,31 @@ export default function Start() {
           style={[type.body, s.input]}
         />
       </View>
-      <Button label='Create election' busy={phase === 'creating'} disabled={!name || !group} onPress={create} />
+      <Button
+        label='Create election'
+        busy={phase === 'creating'}
+        disabled={!name || !group}
+        onPress={create}
+      />
     </ScrollView>
   )
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: space.page, paddingTop: 72, gap: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  group: { backgroundColor: c.card, borderRadius: radius.card, borderCurve: 'continuous', paddingLeft: space.l },
+  wrap: {
+    padding: space.page,
+    paddingTop: 72,
+    gap: space.xl,
+    maxWidth: 560,
+    width: '100%',
+    alignSelf: 'center'
+  },
+  group: {
+    backgroundColor: c.card,
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    paddingLeft: space.l
+  },
   input: { height: 52, color: c.text, paddingRight: space.l },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator },
   card: { padding: space.xxl, alignItems: 'center', gap: space.xl }

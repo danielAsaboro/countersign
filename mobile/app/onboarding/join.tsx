@@ -41,8 +41,14 @@ export default function Join() {
   }
 
   return (
-    <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps='handled' contentInsetAdjustmentBehavior='automatic'>
-      <Text style={[type.largeTitle, { color: c.text }]}>{observer ? 'Watch an election' : 'Join an election'}</Text>
+    <ScrollView
+      contentContainerStyle={s.wrap}
+      keyboardShouldPersistTaps='handled'
+      contentInsetAdjustmentBehavior='automatic'
+    >
+      <Text style={[type.largeTitle, { color: c.text }]}>
+        {observer ? 'Watch an election' : 'Join an election'}
+      </Text>
 
       {state !== 'found' && (
         <>
@@ -71,7 +77,12 @@ export default function Join() {
               onSubmitEditing={() => look()}
               returnKeyType='go'
             />
-            <Button label='Paste' kind='plain' onPress={paste} style={{ height: 44, paddingHorizontal: space.l }} />
+            <Button
+              label='Paste'
+              kind='plain'
+              onPress={paste}
+              style={{ height: 44, paddingHorizontal: space.l }}
+            />
           </View>
         </>
       )}
@@ -79,7 +90,9 @@ export default function Join() {
       {state === 'connecting' && (
         <View style={s.status}>
           <ActivityIndicator />
-          <Text style={[type.subhead, { color: c.secondary }]}>Looking for peers that hold this election</Text>
+          <Text style={[type.subhead, { color: c.secondary }]}>
+            Looking for peers that hold this election
+          </Text>
         </View>
       )}
 
@@ -87,7 +100,8 @@ export default function Join() {
         <View style={s.status}>
           <Icon name='exclamationmark.triangle' size={17} color={c.disputed} />
           <Text style={[type.subhead, { color: c.disputed, flex: 1 }]}>
-            No peer answered for this key. Check it with the person who shared it, or try again on a different network
+            No peer answered for this key. Check it with the person who shared it, or try again on a
+            different network
           </Text>
         </View>
       )}
@@ -101,16 +115,26 @@ export default function Join() {
           <Card style={s.found}>
             <View style={s.foundHead}>
               <Mark size={18} />
-              <Text style={[type.footnote, { color: c.accent, fontWeight: '600' }]}>Found on 6 peers</Text>
+              <Text style={[type.footnote, { color: c.accent, fontWeight: '600' }]}>
+                Found on {store.peers} {store.peers === 1 ? 'peer' : 'peers'}
+              </Text>
             </View>
             <Text style={[type.title, { color: c.text }]}>{store.election.name}</Text>
             <Text style={[type.subhead, { color: c.secondary }]}>
-              Convened by {store.election.convener} · 11 March 2027
+              {store.election.convener
+                ? `Convened by ${store.election.convener}`
+                : 'Election found'}
             </Text>
             <View style={s.facts}>
-              <Fact value='7' label='units reporting' />
-              <Fact value='4' label='party desks' />
-              <Fact value='5' label='agents' />
+              <Fact value={String(store.units.length)} label='units reporting' />
+              <Fact
+                value={String(store.members.filter((m) => m.role === 'desk').length)}
+                label='party desks'
+              />
+              <Fact
+                value={String(store.members.filter((m) => m.role === 'agent').length)}
+                label='agents'
+              />
             </View>
           </Card>
           <Button label={observer ? 'Start watching' : 'Continue'} onPress={next} />
@@ -131,7 +155,14 @@ function Fact({ value, label }: { value: string; label: string }) {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: space.page, paddingTop: 72, gap: space.l, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  wrap: {
+    padding: space.page,
+    paddingTop: 72,
+    gap: space.l,
+    maxWidth: 640,
+    width: '100%',
+    alignSelf: 'center'
+  },
   or: { flexDirection: 'row', alignItems: 'center', gap: space.m, marginVertical: space.s },
   rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: c.separator },
   field: {
@@ -147,5 +178,11 @@ const s = StyleSheet.create({
   status: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s },
   found: { padding: space.xl, gap: space.s },
   foundHead: { flexDirection: 'row', alignItems: 'center', gap: space.s, marginBottom: space.xs },
-  facts: { flexDirection: 'row', marginTop: space.l, paddingTop: space.l, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.separator }
+  facts: {
+    flexDirection: 'row',
+    marginTop: space.l,
+    paddingTop: space.l,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: c.separator
+  }
 })

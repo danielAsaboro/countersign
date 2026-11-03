@@ -1,0 +1,157 @@
+/* global Bare, BareKit */
+// The peer itself. It runs inside a Bare worklet on the iPad, in its own thread,
+// and talks to the React Native screen over IPC with one JSON message per line.
+// Nothing here is mobile-specific: it is the same lib/countersign.js the CLI uses.
+import Corestore from 'corestore'
+import Hyperswarm from 'hyperswarm'
+import b4a from 'b4a'
+import Countersign from '../lib/countersign.js'
+
+const { IPC } = BareKit
+const [documents, join] = Bare.argv
+const root = decodeURIComponent(documents.replace(/^file:\/\//, '')).replace(/\/$/, '')
+
+// State snapshots are coalesced, since updates come in bursts
+let pending = null
+let again = false
+
+// Listen first, so no command from the screen is lost while the peer boots.
+const queue = []
+let ready = false
+let buffered = ''
+IPC.on('data', (data) => {
+  buffered += b4a.toString(data)
+  let nl
+  while ((nl = buffered.indexOf('\n')) !== -1) {
+    const msg = JSON.parse(buffered.slice(0, nl))
+    buffered = buffered.slice(nl + 1)
+    if (ready) run(msg)
+    else queue.push(msg)
+  }
+})
+
+const store = new Corestore(`${root}/countersign/${join || 'convener'}`)
+const app = new Countersign(store, { bootstrap: join ? b4a.from(join, 'hex') : null })
+await app.ready()
+const me = hex(app.writerKey)
+
+const swarm = new Hyperswarm()
+swarm.on('connection', (conn) => {
+  app.replicate(conn)
+  conn.on('error', () => {})
+  conn.on('close', sendState)
+  sendState()
+})
+app.base.on('update', sendState)
+
+send({ event: 'ready', key: hex(app.key), writerKey: me, convener: !join })
+ready = true
+for (const msg of queue.splice(0)) run(msg)
+sendState()
+
+swarm
+  .join(app.discoveryKey)
+  .flushed()
+  .then(() => send({ event: 'announced' }))
+
+const commands = {
+  async submit({ unit, votes, photo }) {
+    if (!app.base.writable) {
+      return { outcome: 'refused', reason: 'This iPad has not been added as an agent yet' }
+    }
+    const before = (await ownRejections()).length
+    await app.submitSheet({ unit, votes, photo: b4a.from(photo || '', 'base64') })
+    await app.update()
+    const after = await ownRejections()
+    if (after.length > before) return { outcome: 'refused', reason: after[after.length - 1].reason }
+    return { outcome: swarm.connections.size ? 'sent' : 'queued' }
+  },
+  addDesk({ key, party, name }) {
+    return app.addDesk(key, { party, name })
+  },
+  addAgent({ key, party, name, unit }) {
+    return app.addAgent(key, { party: party || null, name, unit: unit || null })
+  },
+  describe({ name, convener }) {
+    return app.describeElection({ name, convener })
+  },
+  async photo({ unit, agent }) {
+    const buf = await app.getPhoto(unit, agent, { timeout: 20000 })
+    return buf ? b4a.toString(buf, 'base64') : null
+  },
+  async update() {
+    await app.update()
+  }
+}
+
+async function run({ id, cmd, args }) {
+  try {
+    const result = await commands[cmd](args || {})
+    send({ id, ok: true, result })
+    sendState()
+  } catch (err) {
+    send({ id, ok: false, error: err.message })
+  }
+}
+
+async function ownRejections() {
+  const out = []
+  const prefix = `rejected/${me}/`
+  for await (const { value } of app.view.createReadStream({ gt: prefix, lt: prefix + '￿' })) {
+    out.push(value)
+  }
+  return out
+}
+
+// One snapshot of everything the screens show. Coalesced, since updates come in bursts.
+function sendState() {
+  if (pending) {
+    again = true
+    return pending
+  }
+  pending = (async () => {
+    try {
+      const [election, role, totals, summary, units, members, rejected] = await Promise.all([
+        app.getElection(),
+        app.getRole(),
+        app.getTotals(),
+        app.getSummary(),
+        app.listUnits(),
+        app.listMembers(),
+        ownRejections()
+      ])
+      for (const u of units) u.sheetList = await app.getSheets(u.unit)
+      send({
+        event: 'state',
+        state: {
+          election,
+          role,
+          totals,
+          summary,
+          units,
+          members,
+          rejected,
+          peers: swarm.connections.size,
+          writable: app.base.writable
+        }
+      })
+    } catch (err) {
+      send({ event: 'error', error: err.message })
+    } finally {
+      pending = null
+      if (again) {
+        again = false
+        sendState()
+      }
+    }
+  })()
+  return pending
+}
+
+function send(msg) {
+  IPC.write(b4a.from(JSON.stringify(msg) + '\n'))
+}
+
+function hex(buf) {
+  return b4a.toString(buf, 'hex')
+}

@@ -24,12 +24,23 @@ export function TallyBar({ totals }: { totals: [Party, number][] }) {
       <View style={{ gap: space.m }}>
         {totals.map(([p, n], i) => (
           <View key={p} style={s.legend}>
-            <View style={[s.swatch, { backgroundColor: i === 0 ? c.accent : steps[Math.min(i - 1, 2)] }]} />
+            <View
+              style={[
+                s.swatch,
+                { backgroundColor: i === 0 ? c.accent : steps[Math.min(i - 1, 2)] }
+              ]}
+            />
             <Text style={[type.headline, { color: c.text, width: 56 }]}>{p}</Text>
             <Text style={[type.body, type.figure, { color: c.text, flex: 1, textAlign: 'right' }]}>
               {n.toLocaleString('en-NG')}
             </Text>
-            <Text style={[type.subhead, type.figure, { color: c.secondary, width: 64, textAlign: 'right' }]}>
+            <Text
+              style={[
+                type.subhead,
+                type.figure,
+                { color: c.secondary, width: 64, textAlign: 'right' }
+              ]}
+            >
               {((n / all) * 100).toFixed(1)}%
             </Text>
           </View>
@@ -73,6 +84,14 @@ export function OfflineNote() {
 }
 
 export function KeyQR({ value, size = 180 }: { value: string; size?: number }) {
+  // The key arrives a moment after launch; the QR library throws on empty input
+  if (!value) {
+    return (
+      <View style={[s.qr, { width: size + 32, height: size + 32, alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator />
+      </View>
+    )
+  }
   return (
     <View style={s.qr}>
       <QRCode value={value} size={size} color='#1F1B16' backgroundColor={c.paper} ecl='M' />
@@ -84,7 +103,13 @@ export function KeyText({ value }: { value: string }) {
   // Groups of eight, the way people read keys aloud
   const groups = value.match(/.{1,8}/g) || []
   return (
-    <Text style={[type.footnote, type.mono, { color: c.secondary, textAlign: 'center', lineHeight: 20 }]}>
+    <Text
+      style={[
+        type.footnote,
+        type.mono,
+        { color: c.secondary, textAlign: 'center', lineHeight: 20 }
+      ]}
+    >
       {groups.slice(0, 4).join(' ')}
       {'\n'}
       {groups.slice(4).join(' ')}
@@ -113,5 +138,10 @@ const s = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: 'rgba(163,106,0,0.12)'
   },
-  qr: { padding: 16, backgroundColor: c.paper, borderRadius: radius.card, borderCurve: 'continuous' }
+  qr: {
+    padding: 16,
+    backgroundColor: c.paper,
+    borderRadius: radius.card,
+    borderCurve: 'continuous'
+  }
 })

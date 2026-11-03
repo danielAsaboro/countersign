@@ -5,8 +5,8 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "bundle": "bare-pack --preset ios --linked --base .. --out bundle/worklet.bundle.mjs worklet.js",
-    "link:ios": "bare-link --preset ios --out node_modules/react-native-bare-kit/ios/addons worklet.js",
+    "bundle": "bare-pack --preset ios --linked --base .. --out bundle/worklet.bundle.mjs worklet.mjs",
+    "link:ios": "bare-link --preset ios --out node_modules/react-native-bare-kit/ios/addons worklet.mjs",
     "prebuild": "npm run bundle && npm run link:ios && expo prebuild -p ios",
     "ios": "npm run bundle && npm run link:ios && expo run:ios",
     "device": "sh scripts/build-ios.sh"

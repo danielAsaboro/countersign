@@ -1,6 +1,14 @@
 import { router, Stack } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions
+} from 'react-native'
 import { SealRow } from '../../../src/components/Seal'
 import { NetworkPill, OfflineNote, TallyBar } from '../../../src/components/Tally'
 import { Card, Empty, Icon, StatusLabel } from '../../../src/components/ui'
@@ -35,7 +43,10 @@ export default function Results() {
     <Stack.Screen
       options={{
         title: 'Results',
-        headerSearchBarOptions: { placeholder: 'Polling unit or place', onChangeText: (e) => setQuery(e.nativeEvent.text) }
+        headerSearchBarOptions: {
+          placeholder: 'Polling unit or place',
+          onChangeText: (e) => setQuery(e.nativeEvent.text)
+        }
       }}
     />
   )
@@ -46,10 +57,15 @@ export default function Results() {
         {header}
         <View style={s.syncing}>
           <ActivityIndicator />
-          <Text style={[type.subhead, { color: c.secondary }]}>Syncing with {store.peers} peers</Text>
+          <Text style={[type.subhead, { color: c.secondary }]}>
+            Syncing with {store.peers} peers
+          </Text>
         </View>
         {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[s.skeleton, { height: i === 0 ? 220 : 72, opacity: 1 - i * 0.18 }]} />
+          <View
+            key={i}
+            style={[s.skeleton, { height: i === 0 ? 220 : 72, opacity: 1 - i * 0.18 }]}
+          />
         ))}
       </ScrollView>
     )
@@ -73,7 +89,13 @@ export default function Results() {
     <View style={{ gap: space.l }}>
       <View style={s.meta}>
         <Text style={[type.subhead, { color: c.secondary, flex: 1 }]}>
-          {store.election.name} · updated 15:47
+          {store.election.name}
+          {list.length
+            ? ` · updated ${list
+                .map((u) => u.updated)
+                .sort()
+                .pop()}`
+            : ''}
         </Text>
         <NetworkPill network={store.network} peers={store.peers} />
       </View>
@@ -81,12 +103,36 @@ export default function Results() {
       <Card style={s.totals}>
         <Text style={[type.footnote, { color: c.secondary }]}>Corroborated votes</Text>
         <Text style={[s.big, type.figure]}>{all.toLocaleString('en-NG')}</Text>
-        <TallyBar totals={t} />
+        {t.length ? (
+          <TallyBar totals={t} />
+        ) : (
+          <Text style={[type.subhead, { color: c.secondary }]}>
+            No polling unit has two parties’ signatures on the same figures yet
+          </Text>
+        )}
       </Card>
       <View style={s.stats}>
-        <Stat label='Corroborated' n={counts.corroborated} status='corroborated' active={filter} onPress={setFilter} />
-        <Stat label='Disputed' n={counts.disputed} status='disputed' active={filter} onPress={setFilter} />
-        <Stat label='Waiting' n={counts.pending} status='pending' active={filter} onPress={setFilter} />
+        <Stat
+          label='Corroborated'
+          n={counts.corroborated}
+          status='corroborated'
+          active={filter}
+          onPress={setFilter}
+        />
+        <Stat
+          label='Disputed'
+          n={counts.disputed}
+          status='disputed'
+          active={filter}
+          onPress={setFilter}
+        />
+        <Stat
+          label='Waiting'
+          n={counts.pending}
+          status='pending'
+          active={filter}
+          onPress={setFilter}
+        />
       </View>
     </View>
   )
@@ -95,7 +141,11 @@ export default function Results() {
     <View style={{ gap: space.s }}>
       <View style={s.listHead}>
         <Text style={[type.title, { color: c.text }]}>
-          {filter === 'all' ? 'Polling units' : filter === 'pending' ? 'Waiting for a rival' : filter[0].toUpperCase() + filter.slice(1)}
+          {filter === 'all'
+            ? 'Polling units'
+            : filter === 'pending'
+              ? 'Waiting for a rival'
+              : filter[0].toUpperCase() + filter.slice(1)}
         </Text>
         {filter !== 'all' && (
           <Pressable onPress={() => setFilter('all')} hitSlop={8}>
@@ -108,14 +158,19 @@ export default function Results() {
           <UnitRow key={u.unit} u={u} last={i === shown.length - 1} />
         ))}
         {shown.length === 0 && (
-          <Text style={[type.subhead, { color: c.secondary, padding: space.l }]}>No polling units match</Text>
+          <Text style={[type.subhead, { color: c.secondary, padding: space.l }]}>
+            No polling units match
+          </Text>
         )}
       </Card>
     </View>
   )
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior='automatic' contentContainerStyle={[s.page, wide && s.pageWide]}>
+    <ScrollView
+      contentInsetAdjustmentBehavior='automatic'
+      contentContainerStyle={[s.page, wide && s.pageWide]}
+    >
       {header}
       {wide ? (
         <View style={s.split}>
@@ -149,7 +204,11 @@ function Stat({
   return (
     <Pressable
       onPress={() => onPress(on ? 'all' : status)}
-      style={({ pressed }) => [s.stat, on && { borderColor: statusColor[status] }, pressed && { opacity: 0.8 }]}
+      style={({ pressed }) => [
+        s.stat,
+        on && { borderColor: statusColor[status] },
+        pressed && { opacity: 0.8 }
+      ]}
     >
       <Text style={[type.title, type.figure, { color: c.text }]}>{n}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -203,9 +262,20 @@ const s = StyleSheet.create({
     borderColor: 'transparent'
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  listHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.xs },
+  listHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginBottom: space.xs
+  },
   row: { paddingLeft: space.l },
-  rowBody: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingRight: space.l },
+  rowBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.m,
+    paddingVertical: space.m,
+    paddingRight: space.l
+  },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator },
   syncing: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s },
   skeleton: { backgroundColor: c.card, borderRadius: radius.card, borderCurve: 'continuous' }

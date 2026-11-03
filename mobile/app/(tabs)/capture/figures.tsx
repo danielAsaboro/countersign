@@ -1,16 +1,24 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useRef, useState } from 'react'
-import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  Image,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from 'react-native'
 import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Card, Icon } from '../../../src/components/ui'
-import { PARTIES, units, type Party } from '../../../src/mock'
+import { PARTIES, unitInfo, type Party } from '../../../src/mock'
 import { useStore } from '../../../src/store'
 import { c, radius, space, type } from '../../../src/theme'
 
 export default function Figures() {
   const { photo } = useLocalSearchParams<{ photo?: string }>()
   const store = useStore()
-  const unit = units.find((u) => u.unit === store.me.unit)!
+  const unit = unitInfo(store.me.unit)
   const [values, setValues] = useState<Record<string, string>>({})
   const [total, setTotal] = useState('')
   const inputs = useRef<(TextInput | null)[]>([])
@@ -24,19 +32,23 @@ export default function Figures() {
 
   const send = () => {
     const votes = Object.fromEntries(PARTIES.map((p, i) => [p, nums[i]]))
-    router.push({ pathname: '/capture/sent', params: { votes: JSON.stringify(votes) } })
+    router.push({ pathname: '/capture/sent', params: { votes: JSON.stringify(votes), photo } })
   }
 
   return (
     <KeyboardAvoidingView behavior='padding' style={{ flex: 1 }}>
-      <ScrollView contentInsetAdjustmentBehavior='automatic' contentContainerStyle={s.page} keyboardShouldPersistTaps='handled'>
+      <ScrollView
+        contentInsetAdjustmentBehavior='automatic'
+        contentContainerStyle={s.page}
+        keyboardShouldPersistTaps='handled'
+      >
         <View style={s.head}>
           <View style={s.thumb}>
             {photo && photo !== 'mock' ? (
               <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} />
             ) : (
               <View style={{ transform: [{ scale: 0.3 }] }}>
-                <ResultSheet unit={unit.unit} votes={unit.claims[0].votes} width={300} />
+                <ResultSheet unit={unit.unit} votes={unit.sample} width={300} />
               </View>
             )}
           </View>
@@ -57,6 +69,7 @@ export default function Figures() {
                 value={values[p] ?? ''}
                 onChangeText={(t) => setValues((v) => ({ ...v, [p]: t.replace(/\D/g, '') }))}
                 keyboardType='number-pad'
+                selectTextOnFocus
                 placeholder='0'
                 placeholderTextColor={c.muted}
                 returnKeyType='next'
@@ -74,6 +87,7 @@ export default function Figures() {
               value={total}
               onChangeText={(t) => setTotal(t.replace(/\D/g, ''))}
               keyboardType='number-pad'
+              selectTextOnFocus
               placeholder='0'
               placeholderTextColor={c.muted}
               style={[s.input, type.figure]}
@@ -106,7 +120,14 @@ export default function Figures() {
 }
 
 const s = StyleSheet.create({
-  page: { padding: space.page, paddingBottom: 140, gap: space.l, maxWidth: 640, width: '100%', alignSelf: 'center' },
+  page: {
+    padding: space.page,
+    paddingBottom: 140,
+    gap: space.l,
+    maxWidth: 640,
+    width: '100%',
+    alignSelf: 'center'
+  },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.l },
   thumb: {
     width: 72,
@@ -118,7 +139,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.l, paddingRight: space.l, height: 56 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: space.l,
+    paddingRight: space.l,
+    height: 56
+  },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator },
   input: {
     flex: 1,

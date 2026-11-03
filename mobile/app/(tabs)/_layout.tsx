@@ -10,13 +10,20 @@ export default function Tabs() {
   const registrar = role === 'desk' || role === 'convener'
 
   return (
-    <NativeTabs tintColor={scheme === 'dark' ? c.inkGreenDark : c.inkGreen} minimizeBehavior='onScrollDown'>
+    <NativeTabs
+      tintColor={scheme === 'dark' ? c.inkGreenDark : c.inkGreen}
+      minimizeBehavior='onScrollDown'
+    >
       <NativeTabs.Trigger name='results'>
-        <NativeTabs.Trigger.Icon sf={{ default: 'checkmark.seal', selected: 'checkmark.seal.fill' }} />
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'checkmark.seal', selected: 'checkmark.seal.fill' }}
+        />
         <NativeTabs.Trigger.Label>Results</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name='capture' hidden={!agent}>
-        <NativeTabs.Trigger.Icon sf={{ default: 'camera.viewfinder', selected: 'camera.viewfinder' }} />
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'camera.viewfinder', selected: 'camera.viewfinder' }}
+        />
         <NativeTabs.Trigger.Label>Capture</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name='sheets' hidden={!agent}>
@@ -28,7 +35,9 @@ export default function Tabs() {
         <NativeTabs.Trigger.Label>Members</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name='you'>
-        <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} />
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }}
+        />
         <NativeTabs.Trigger.Label>You</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
