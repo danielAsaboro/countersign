@@ -1,0 +1,30 @@
+{
+  "name": "countersign",
+  "version": "0.1.0",
+  "description": "Tamper-evident election tally: party agents post signed result sheets, rival agents corroborate, everyone watches the same live totals",
+  "type": "module",
+  "main": "lib/countersign.js",
+  "bin": {
+    "countersign": "bin/countersign.js"
+  },
+  "scripts": {
+    "test": "brittle-node test/*.test.js",
+    "demo": "node scripts/demo.js",
+    "start": "node bin/countersign.js"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "autobase": "^7.28.2",
+    "autobase-test-helpers": "^3.1.0",
+    "b4a": "^1.9.0",
+    "corestore": "^7.16.1",
+    "hyperbee": "^2.27.3",
+    "hyperblobs": "^2.13.0",
+    "hypercore-crypto": "^3.7.0",
+    "hyperswarm": "^4.17.2",
+    "ready-resource": "^1.2.0"
+  },
+  "devDependencies": {
+    "brittle": "^4.5.0"
+  }
+}
