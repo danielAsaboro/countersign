@@ -9,7 +9,10 @@
     "splash": {
       "image": "./assets/images/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#f6f5f2"
+      "backgroundColor": "#FFFFFF",
+      "dark": {
+        "backgroundColor": "#000000"
+      }
     },
     "ios": {
       "supportsTablet": true,
@@ -21,7 +24,26 @@
       }
     },
     "plugins": [
+      "expo-router",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Photographs polling-unit result sheets."
+        }
+      ],
       "./plugins/with-pod-deployment-target"
-    ]
+    ],
+    "scheme": "countersign",
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

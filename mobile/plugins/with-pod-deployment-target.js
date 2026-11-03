@@ -1,5 +1,5 @@
 // Xcode 27 refuses pod targets that still declare iOS 9 (SDWebImage's resource bundle does).
-// Raise any pod target below iOS 15.1 after `pod install`; leave higher ones alone.
+// Raise any pod target below iOS 16.4 after `pod install`; leave higher ones alone.
 const { withDangerousMod } = require('expo/config-plugins')
 const fs = require('fs')
 const path = require('path')
@@ -20,7 +20,7 @@ module.exports = (config) =>
     installer.pods_project.targets.each do |t|
       t.build_configurations.each do |c|
         target = c.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
-        c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1' if target.nil? || target.to_f < 15.1
+        c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.4' if target.nil? || target.to_f < 16.4
       end
     end
 `

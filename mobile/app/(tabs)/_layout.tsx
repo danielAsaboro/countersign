@@ -1,0 +1,34 @@
+import { NativeTabs } from 'expo-router/unstable-native-tabs'
+import { useStore } from '../../src/store'
+import { c } from '../../src/theme'
+
+export default function Tabs() {
+  const { role } = useStore()
+  const agent = role === 'agent'
+  const registrar = role === 'desk' || role === 'convener'
+
+  return (
+    <NativeTabs tintColor={c.accent as string} minimizeBehavior='onScrollDown'>
+      <NativeTabs.Trigger name='results'>
+        <NativeTabs.Trigger.Icon sf={{ default: 'checkmark.seal', selected: 'checkmark.seal.fill' }} />
+        <NativeTabs.Trigger.Label>Results</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name='capture' hidden={!agent}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'camera.viewfinder', selected: 'camera.viewfinder' }} />
+        <NativeTabs.Trigger.Label>Capture</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name='sheets' hidden={!agent}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'doc.text', selected: 'doc.text.fill' }} />
+        <NativeTabs.Trigger.Label>My sheets</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name='members' hidden={!registrar}>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} />
+        <NativeTabs.Trigger.Label>Members</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name='you'>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} />
+        <NativeTabs.Trigger.Label>You</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  )
+}
