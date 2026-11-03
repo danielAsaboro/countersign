@@ -8,7 +8,7 @@ export default function Onboarding() {
         headerTransparent: true,
         headerTitle: '',
         headerBackButtonDisplayMode: 'minimal',
-        headerTintColor: c.accent as string,
+        headerTintColor: c.inkGreen,
         contentStyle: { backgroundColor: c.bg }
       }}
     >

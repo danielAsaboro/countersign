@@ -1,4 +1,4 @@
-import { PlatformColor, type ColorValue } from 'react-native'
+import { DynamicColorIOS, PlatformColor, type ColorValue } from 'react-native'
 
 // Surfaces and text use Apple's dynamic system colors, so light, dark and
 // increased contrast all come from iOS itself. Only the ink colors are ours.
@@ -12,12 +12,16 @@ export const c = {
   muted: PlatformColor('tertiaryLabel'),
   separator: PlatformColor('separator'),
 
-  // Ink green: the brand, the primary action, and "corroborated"
-  accent: '#0B7A4B',
-  onAccent: '#FFFFFF',
+  // Ink green: the brand, the primary action, and "corroborated".
+  // Each lifts in dark mode so it keeps its contrast on black.
+  accent: DynamicColorIOS({ light: '#0B7A4B', dark: '#3DBE7E' }),
+  onAccent: DynamicColorIOS({ light: '#FFFFFF', dark: '#04261A' }),
   // Stamp red and carbon amber
-  disputed: '#C2412D',
-  pending: '#A36A00',
+  disputed: DynamicColorIOS({ light: '#C2412D', dark: '#F0735B' }),
+  pending: DynamicColorIOS({ light: '#A36A00', dark: '#E0A93B' }),
+  // The same inks as plain strings, for SVG which cannot take dynamic colors
+  inkGreen: '#0B7A4B',
+  inkGreenDark: '#3DBE7E',
 
   // The physical sheet keeps its own colors in both themes
   paper: '#F6F3EC',
@@ -26,6 +30,8 @@ export const c = {
   paperMuted: '#7B7266',
   ballpoint: '#1D3F8F'
 } satisfies Record<string, ColorValue>
+
+export const sealInk = (scheme: string | null | undefined) => (scheme === 'dark' ? c.inkGreenDark : c.inkGreen)
 
 export const statusColor = {
   corroborated: c.accent,

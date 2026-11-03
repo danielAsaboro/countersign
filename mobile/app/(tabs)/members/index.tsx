@@ -48,7 +48,7 @@ export default function Members() {
         <Card>
           {list.map((m, i) => (
             <View key={m.key} style={[s.row, i < list.length - 1 && s.rule]}>
-              <Seal party={m.party} size={38} tilt={0} color={m.state === 'adding' ? '#8E8E93' : c.accent} />
+              <Seal party={m.party} size={38} tilt={0} color={m.state === 'adding' ? '#8E8E93' : undefined} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[type.headline, { color: c.text }]}>{m.name}</Text>
                 <Text style={[type.footnote, { color: c.secondary }]}>

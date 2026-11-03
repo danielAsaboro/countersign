@@ -14,7 +14,7 @@ export default function Layout() {
       <Stack.Screen name='index' options={{ title: 'Members' }} />
       <Stack.Screen
         name='add'
-        options={{ presentation: 'formSheet', title: 'Add member', headerLargeTitle: false, sheetGrabberVisible: true, sheetAllowedDetents: [0.75, 1] }}
+        options={{ presentation: 'modal', title: 'Add member', headerLargeTitle: false }}
       />
     </Stack>
   )

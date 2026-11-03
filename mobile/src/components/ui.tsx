@@ -9,12 +9,13 @@ import {
   StyleSheet,
   Text,
   View,
+  useColorScheme,
   type StyleProp,
   type ViewStyle
 } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import type { Status } from '../mock'
-import { c, radius, space, statusColor, type } from '../theme'
+import { c, radius, sealInk, space, statusColor, type } from '../theme'
 
 const liquid = isLiquidGlassAvailable()
 
@@ -192,7 +193,9 @@ export function Empty({
   )
 }
 
-export function Mark({ size = 40, color = c.accent, on = c.paper }: { size?: number; color?: string; on?: string }) {
+export function Mark({ size = 40, color, on = c.paper }: { size?: number; color?: string; on?: string }) {
+  const scheme = useColorScheme()
+  color = color ?? sealInk(scheme)
   return (
     <Svg width={size * (672 / 472)} height={size} viewBox='176 276 672 472'>
       <Path d='M512 336.6 A200 200 0 0 1 512 687.4 A200 200 0 0 1 512 336.6 Z' fill={color} />

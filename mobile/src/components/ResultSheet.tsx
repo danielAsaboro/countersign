@@ -78,7 +78,7 @@ export function ResultSheet({ unit, place, votes, seals = [], stamp = false, sea
         <View style={[s.seals, { right: 12 * k, bottom: 4 * k }]} pointerEvents='none'>
           {seals.map((p, i) => (
             <View key={p} style={{ marginLeft: i ? -18 * k : 0, marginTop: (i % 2) * 8 * k }}>
-              <Seal party={p} size={58 * k} tilt={[-12, 8, -4, 14][i % 4]} stamp={stamp} delay={260 + i * 220} color={sealColor} />
+              <Seal party={p} size={58 * k} tilt={[-12, 8, -4, 14][i % 4]} stamp={stamp} delay={260 + i * 220} color={sealColor ?? c.inkGreen} />
             </View>
           ))}
         </View>

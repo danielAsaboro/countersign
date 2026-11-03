@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Animated, Easing } from 'react-native'
+import { Animated, Easing, useColorScheme } from 'react-native'
 import Svg, { Circle, Defs, Path, Text as SvgText, TextPath } from 'react-native-svg'
-import { c } from '../theme'
+import { sealInk } from '../theme'
 
 // The signature detail: a round ink stamp with the party's initials.
 // It only ever appears where that party has countersigned.
@@ -16,7 +16,8 @@ type Props = {
 }
 
 export function Seal({ party, size = 44, tilt = -8, color, stamp = false, delay = 0 }: Props) {
-  color = color ?? c.accent
+  const scheme = useColorScheme()
+  color = color ?? sealInk(scheme)
   const press = useRef(new Animated.Value(stamp ? 0 : 1)).current
 
   useEffect(() => {

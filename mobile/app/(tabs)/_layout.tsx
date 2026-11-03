@@ -1,14 +1,16 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs'
+import { useColorScheme } from 'react-native'
 import { useStore } from '../../src/store'
 import { c } from '../../src/theme'
 
 export default function Tabs() {
   const { role } = useStore()
+  const scheme = useColorScheme()
   const agent = role === 'agent'
   const registrar = role === 'desk' || role === 'convener'
 
   return (
-    <NativeTabs tintColor={c.accent as string} minimizeBehavior='onScrollDown'>
+    <NativeTabs tintColor={scheme === 'dark' ? c.inkGreenDark : c.inkGreen} minimizeBehavior='onScrollDown'>
       <NativeTabs.Trigger name='results'>
         <NativeTabs.Trigger.Icon sf={{ default: 'checkmark.seal', selected: 'checkmark.seal.fill' }} />
         <NativeTabs.Trigger.Label>Results</NativeTabs.Trigger.Label>

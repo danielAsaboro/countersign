@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
-import { router } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Button, Icon } from '../../../src/components/ui'
@@ -27,6 +27,15 @@ export default function AddMember() {
 
   return (
     <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps='handled'>
+      <Stack.Screen
+        options={{
+          headerLeft: () => (
+            <Pressable onPress={() => router.back()} hitSlop={8}>
+              <Text style={[type.body, { color: c.accent }]}>Cancel</Text>
+            </Pressable>
+          )
+        }}
+      />
       <View style={s.group}>
         <View style={[s.field, s.rule]}>
           <TextInput

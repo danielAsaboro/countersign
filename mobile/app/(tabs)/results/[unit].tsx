@@ -55,7 +55,7 @@ export default function UnitScreen() {
               place={u.place}
               votes={cl.votes}
               seals={cl.parties}
-              sealColor={u.status === 'corroborated' ? c.accent : INK}
+              sealColor={u.status === 'corroborated' ? c.inkGreen : INK}
               width={claims.length > 1 ? Math.min(sheetWidth, 320) : sheetWidth}
               tilt={claims.length > 1 ? (i ? 1.2 : -1.2) : 0}
             />
@@ -72,7 +72,7 @@ export default function UnitScreen() {
       <Card>
         {u.sheets.map((sh, i) => (
           <View key={sh.id} style={[s.sheetRow, i < u.sheets.length - 1 && s.rule]}>
-            <Seal party={sh.party} size={36} tilt={0} color={u.status === 'corroborated' && u.claims[0].parties.includes(sh.party) ? c.accent : INK} />
+            <Seal party={sh.party} size={36} tilt={0} color={u.status === 'corroborated' && u.claims[0].parties.includes(sh.party) ? undefined : INK} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[type.headline, { color: c.text }]}>{sh.name}</Text>
               <Text style={[type.footnote, { color: c.secondary }]}>
