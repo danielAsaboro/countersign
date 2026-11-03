@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "countersign",
+    "slug": "countersign",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f6f5f2"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.danielasaboro.countersign",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Connects directly to other countersign peers on this network.",
+        "NSCameraUsageDescription": "Photographs polling-unit result sheets.",
+        "NSPhotoLibraryUsageDescription": "Picks a photo of a result sheet."
+      }
+    },
+    "plugins": [
+      "./plugins/with-pod-deployment-target"
+    ]
+  }
+}

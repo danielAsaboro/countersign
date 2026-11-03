@@ -1,0 +1,40 @@
+{
+  "private": true,
+  "name": "countersign-mobile",
+  "description": "countersign on iPad and iPhone: a Bare worklet runs the peer, React Native draws it",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "bundle": "bare-pack --preset ios --linked --base .. --out bundle/worklet.bundle.mjs worklet.js",
+    "link:ios": "bare-link --preset ios --out node_modules/react-native-bare-kit/ios/addons worklet.js",
+    "prebuild": "npm run bundle && npm run link:ios && expo prebuild -p ios",
+    "ios": "npm run bundle && npm run link:ios && expo run:ios",
+    "device": "sh scripts/build-ios.sh"
+  },
+  "author": "Daniel Asaboro",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "b4a": "^1.6.7",
+    "expo": "~55.0.23",
+    "expo-build-properties": "~55.0.9",
+    "expo-clipboard": "~55.0.17",
+    "expo-constants": "~55.0.7",
+    "expo-file-system": "~55.0.26",
+    "expo-image-picker": "~55.0.24",
+    "expo-system-ui": "~55.0.17",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-native": "0.83.6",
+    "react-native-b4a": "^0.0.4",
+    "react-native-bare-kit": "^0.15.0",
+    "react-native-safe-area-context": "~5.6.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.10",
+    "bare-link": "^4.1.0",
+    "bare-pack": "^3.0.2",
+    "prettier": "^3.3.3",
+    "prettier-config-holepunch": "^2.0.0",
+    "typescript": "^5.3.3"
+  }
+}
