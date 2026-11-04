@@ -6,6 +6,8 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Icon } from '../../../src/components/ui'
 import { unitInfo, type Votes } from '../../../src/mock'
+import { useUnitName } from '../../../src/useUnitName'
+import { parseUnit } from '../../../../lib/geo.js'
 import { useStore, type SendOutcome } from '../../../src/store'
 import { c, space, type } from '../../../src/theme'
 
@@ -20,6 +22,11 @@ export default function Sent() {
   const votes: Votes = JSON.parse(raw || '{}')
   const store = useStore()
   const unit = unitInfo(store.me.unit)
+  const place = useUnitName(store.me.unit)
+  // Without a party role, the sheet went to this iPad's own core, not the shared log
+  const citizen = store.role !== 'agent'
+  // How many independent sheets now agree with this one, once it is collated
+  const [agree, setAgree] = useState<number | null>(null)
   const [step, setStep] = useState<Step>('signing')
   const [result, setResult] = useState<{ outcome: SendOutcome; reason?: string } | null>(null)
 
@@ -40,6 +47,12 @@ export default function Sent() {
             : Haptics.NotificationFeedbackType.Success
         )
         setResult(r)
+        if (citizen && r.outcome !== 'refused') {
+          store
+            .area('unit', parseUnit(unit.unit))
+            .then((d: any) => setAgree(d.unit?.claims?.[0]?.sources ?? null))
+            .catch(() => {})
+        }
       })
   }, [])
 
@@ -58,7 +71,13 @@ export default function Sent() {
   if (!result) {
     return (
       <View style={s.center}>
-        <ResultSheet unit={unit.unit} place={unit.place} votes={votes} width={300} tilt={-1} />
+        <ResultSheet
+          unit={unit.unit}
+          place={place || unit.place}
+          votes={votes}
+          width={300}
+          tilt={-1}
+        />
         <View style={s.steps}>
           <StepRow label='Signing with your key' state={step === 'signing' ? 'busy' : 'done'} />
           <StepRow
@@ -75,9 +94,9 @@ export default function Sent() {
       {result.outcome === 'sent' && (
         <ResultSheet
           unit={unit.unit}
-          place={unit.place}
+          place={place || unit.place}
           votes={votes}
-          seals={counted ? counted.parties : [store.party]}
+          seals={citizen ? [] : counted ? counted.parties : [store.party]}
           stamp
           width={320}
           tilt={-1}
@@ -91,21 +110,27 @@ export default function Sent() {
       <View style={{ gap: space.s, alignItems: 'center', maxWidth: 440 }}>
         <Text style={[type.largeTitle, { color: c.text, textAlign: 'center' }]}>
           {result.outcome === 'sent'
-            ? counted
-              ? 'Countersigned'
-              : 'Signed and sent'
+            ? citizen
+              ? 'Sent'
+              : counted
+                ? 'Countersigned'
+                : 'Signed and sent'
             : result.outcome === 'queued'
               ? 'Saved on this iPad'
               : 'Not accepted'}
         </Text>
         <Text style={[type.body, { color: c.secondary, textAlign: 'center' }]}>
-          {result.outcome === 'sent'
-            ? counted
-              ? `${counted.parties.filter((p) => p !== store.party).join(', ')} had signed the same figures, so the unit counts now`
-              : 'The unit counts once an agent from another party signs the same figures'
-            : result.outcome === 'queued'
-              ? 'It is signed and goes out by itself when a peer is reachable'
-              : result.reason}
+          {result.outcome === 'sent' && citizen
+            ? agree && agree > 1
+              ? `${agree} sheets agree on these figures`
+              : ''
+            : result.outcome === 'sent'
+              ? counted
+                ? `${counted.parties.filter((p) => p !== store.party).join(', ')} had signed the same figures, so the unit counts now`
+                : 'The unit counts once an agent from another party signs the same figures'
+              : result.outcome === 'queued'
+                ? 'It is signed and goes out by itself when a peer is reachable'
+                : result.reason}
         </Text>
       </View>
 
@@ -121,7 +146,12 @@ export default function Sent() {
               label='View polling unit'
               onPress={() => {
                 router.dismissAll()
-                router.navigate({ pathname: '/results/[unit]', params: { unit: unit.unit } })
+                if (citizen)
+                  router.navigate({
+                    pathname: '/nation/[area]',
+                    params: { area: `unit-${parseUnit(unit.unit)}` }
+                  })
+                else router.navigate({ pathname: '/results/[unit]', params: { unit: unit.unit } })
               }}
             />
             <Button label='Done' kind='plain' onPress={done} />

@@ -1,6 +1,14 @@
 import { router, Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, type ColorValue, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  type ColorValue,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View
+} from 'react-native'
 import { formatCode } from '../../../lib/geo.js'
 import type { Level } from '../live'
 import type { Party } from '../mock'
@@ -166,8 +174,10 @@ function AreaView({ level, area, inside }: { level: Level; area: any; inside: an
                 {a.name ?? formatCode(a.code, NEXT[level])}
               </Text>
               <Text style={[type.footnote, { color: c.secondary }]}>
-                {Object.keys(a.votes)[0] ?? '–'} · {a.units.reported}
-                {a.units.expected ? ` of ${a.units.expected}` : ''} units
+                {Object.keys(a.votes)[0] ?? '–'} ·{' '}
+                {level === 'ward'
+                  ? statusName(Object.keys(a.status).find((k) => a.status[k] > 0) ?? '')
+                  : `${a.units.reported}${a.units.expected ? ` of ${a.units.expected}` : ''} units`}
               </Text>
             </View>
             <Confidence value={a.confidence} />

@@ -28,8 +28,9 @@ export default function PickUnit() {
 
   const pick = (unit: string) => {
     store.chooseUnit(unit)
-    if (router.canGoBack()) router.back()
-    else router.replace('/capture')
+    // The picker can be the first screen in this tab (a redirect), so going
+    // back would leave the tab; replace it with the camera instead
+    router.replace('/capture')
   }
 
   return (
