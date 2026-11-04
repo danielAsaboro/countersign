@@ -21,6 +21,8 @@
     "hyperbee": "^2.27.3",
     "hyperblobs": "^2.13.0",
     "hypercore-crypto": "^3.7.0",
+    "hyperdht": "^6.35.1",
+    "hyperdrive": "^13.3.4",
     "hyperswarm": "^4.17.2",
     "ready-resource": "^1.2.0"
   },

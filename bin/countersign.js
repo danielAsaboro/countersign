@@ -4,8 +4,10 @@ import { createInterface } from "node:readline";
 import fs from "node:fs/promises";
 import Corestore from "corestore";
 import Hyperswarm from "hyperswarm";
+import HyperDHT from "hyperdht";
 import b4a from "b4a";
 import Countersign from "../lib/countersign.js";
+import Archive from "../lib/archive.js";
 
 const HELP = `
   add-desk <writerKey> <PARTY> <name...>    convener only
@@ -18,7 +20,9 @@ const HELP = `
   tally                                     the live totals
   rejected                                  writes the rules refused
   whoami                                    your keys and role
-  peers                                     how many peers are connected now
+  peers                                     connections, this peer's DHT key and NAT
+  archive                                   publish the evidence archive now and print its key
+  (--read-archive <key> opens someone's archive read-only: results, unit, photo)
   quit
 `;
 
@@ -27,23 +31,46 @@ const { values } = parseArgs({
     storage: { type: "string", default: "./data/default" },
     join: { type: "string" },
     watch: { type: "boolean", default: false },
+    archive: { type: "boolean", default: false },
+    "read-archive": { type: "string" },
   },
 });
 
 const store = new Corestore(values.storage);
+
+// One DHT node, and a swarm identity derived from this Corestore's primary key,
+// so the peer keeps the same network key across restarts
+const dht = new HyperDHT();
+const swarm = new Hyperswarm({
+  dht,
+  keyPair: await store.createKeyPair("countersign-swarm"),
+});
+
+if (values["read-archive"]) await readArchive(values["read-archive"]);
+
 const app = new Countersign(store, {
   bootstrap: values.join ? b4a.from(values.join, "hex") : null,
 });
 await app.ready();
 
-const swarm = new Hyperswarm();
 swarm.on("connection", (conn) => app.replicate(conn));
+
+// Any peer can host the public archive; it rides the same connections, since
+// Autobase replicates the whole Corestore
+const archive = values.archive ? new Archive(store) : null;
+if (archive) {
+  await archive.ready();
+  swarm.join(archive.discoveryKey, { client: false, server: true });
+  app.base.on("update", () => archive.publish(app).catch(() => {}));
+  archive.publish(app).catch(() => {});
+}
 // Wait until we are announced on the DHT, so a peer that starts after us can find us.
 console.log("announcing on the DHT...");
 await swarm.join(app.discoveryKey).flushed();
 
 const shutdown = async () => {
   await swarm.destroy();
+  if (archive) await archive.close();
   await app.close();
   await store.close();
   process.exit(0);
@@ -179,7 +206,16 @@ async function run([cmd, ...args]) {
       );
     }
     case "peers":
-      return console.log(swarm.connections.size, "connected");
+      return printPeers();
+    case "archive": {
+      if (!archive) return console.log("start with --archive to host one");
+      const n = await archive.publish(app);
+      return console.log(
+        "archive key",
+        b4a.toString(archive.key, "hex"),
+        `(${n} files written)`,
+      );
+    }
     case "quit":
       return false;
     default:
@@ -201,4 +237,81 @@ async function printUnit(unit) {
   for (const s of await app.getSheets(unit)) {
     console.log("   sheet", s.agent.slice(0, 12), s.party, s.name, s.at);
   }
+}
+
+function printPeers() {
+  const nat = dht.firewalled
+    ? dht.randomized
+      ? "firewalled, random NAT ports (holepunching needs the other side open, or a relay)"
+      : "firewalled, consistent NAT (holepunchable)"
+    : "reachable directly";
+  console.log("dht key  ", b4a.toString(swarm.keyPair.publicKey, "hex"));
+  console.log(
+    "address  ",
+    dht.host ? `${dht.host}:${dht.port}` : "unknown yet",
+    "-",
+    nat,
+  );
+  console.log(swarm.connections.size, "connected");
+  for (const conn of swarm.connections) {
+    const raw = conn.rawStream;
+    console.log(
+      " ",
+      b4a.toString(conn.remotePublicKey, "hex").slice(0, 12),
+      raw ? `${raw.remoteHost}:${raw.remotePort}` : "",
+      conn.isInitiator ? "dialled" : "accepted",
+    );
+  }
+}
+
+// Read-only: no Autobase, no membership, just the archive's cores, fetched
+// block by block as each command needs them
+async function readArchive(key) {
+  const reader = new Archive(store, b4a.from(key, "hex"));
+  await reader.ready();
+  swarm.on("connection", (conn) => store.replicate(conn));
+  swarm.join(reader.discoveryKey, { client: true, server: false });
+  console.log("looking for the archive...");
+  await swarm.flush();
+  await reader.update();
+
+  const rl = createInterface({ input: process.stdin, prompt: "archive> " });
+  const report = async () => {
+    const h = await reader.held();
+    console.log(
+      `  holding ${h.index.have}/${h.index.length} index blocks, ${h.blobs.have}/${h.blobs.length} blob blocks`,
+    );
+  };
+  rl.prompt();
+  for await (const line of rl) {
+    const [cmd, ...args] = line.trim().split(/\s+/);
+    try {
+      if (cmd === "results")
+        console.log(JSON.stringify(await reader.results(), null, 2));
+      else if (cmd === "unit")
+        console.log(JSON.stringify(await reader.unit(args[0]), null, 2));
+      else if (cmd === "photo") {
+        const buf = await reader.photo(args[0], args[1]);
+        if (!buf) console.log("no such sheet");
+        else {
+          await fs.writeFile(args[2], buf);
+          console.log(
+            `saved ${buf.length} bytes; hash matches the signed sheet`,
+          );
+        }
+      } else if (cmd === "quit") break;
+      else
+        console.log(
+          "results | unit <UNIT> | photo <UNIT> <agentKey> <outFile> | quit",
+        );
+      if (cmd) await report();
+    } catch (err) {
+      console.log("error:", err.message);
+    }
+    rl.prompt();
+  }
+  await swarm.destroy();
+  await reader.close();
+  await store.close();
+  process.exit(0);
 }

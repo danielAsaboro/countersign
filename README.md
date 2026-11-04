@@ -41,20 +41,23 @@ Desks are indexers because indexers' acknowledgements decide the final order (`a
 
 ## Where each piece of the stack is used
 
-| Module | In this repo | Read in the clone |
-|---|---|---|
-| Hypercore | Every agent's sheet log and photo store | `hypercore/README.md` |
-| Corestore | One store per device holds all of its cores | `corestore/README.md` |
-| Autobase | Merges every agent's log into one order; `apply` enforces the rules | `autobase/README.md`, `autobase/DESIGN.md` |
-| Hyperbee | The view: `members/`, `sheets/`, `units/`, `totals/`, `summary`, `rejected/` | `hyperbee/README.md` |
-| Hyperblobs | Sheet photos, kept out of the log; the log holds a pointer and a hash | `autobase/examples/external-pointer-pattern` |
-| Hyperswarm | Finds peers by the election's discovery key | `hyperswarm/README.md` |
-| hypercore-crypto | Hashes each photo so a picture can be matched to its sheet | `hypercore-crypto/index.js` |
+| Module | How it is used | Where | Proof |
+|---|---|---|---|
+| Hypercore | Every writer's log, the view, each agent's photo core and the archive's cores. Remote photo cores are opened by key and read sparse, one blob at a time | everywhere below; `lib/countersign.js:189` | photos fetched both ways between the iPad and the Mac, hash checked |
+| Corestore | One store per device. Named cores (`sheet-photos`), a `namespace("archive")` so the drive's `db` core cannot collide with the election's, and `createKeyPair("countersign-swarm")` for a stable network identity | `lib/countersign.js:37`, `lib/archive.js:19`, `bin/countersign.js:46`, `mobile/worklet.mjs:42` | `peers` prints the same DHT key across restarts |
+| Autobase | Merges every agent's log into one order. `apply` enforces the rules; desks are indexers, agents' phones are non-indexing writers added with `host.addWriter` | `lib/countersign.js:23`, `:263` | `test/countersign.test.js`; iPad and Mac agents corroborated a unit live |
+| Hyperbee | The view: `election`, `members/`, `sheets/`, `units/`, `totals/`, `summary`, `rejected/` with range reads per prefix; also the index inside the Hyperdrive | `lib/countersign.js:202` | every screen reads it |
+| Hyperblobs | Sheet photos, kept out of the log; the log holds the core key, blob id and hash | `lib/countersign.js:37` | `photo` command checks the hash |
+| Hyperdrive | The public evidence archive: `/results.json`, `/units/<UNIT>.json`, `/units/<UNIT>/<agent>.jpg`. Writes skip unchanged files using a hash in entry metadata; readers need only the key and download only what they open | `lib/archive.js` | over the network a fresh reader held 1 of 11 blob blocks after `results`, 6 of 11 after one photo; `test/archive.test.js` asserts the same (6 of 28) |
+| HyperDHT | One explicit node per peer, so the app can read its NAT: public address, firewalled, randomized ports | `bin/countersign.js:43`, `mobile/worklet.mjs:41` | `peers`: `98.97.76.149:24838, firewalled, consistent NAT (holepunchable)` |
+| Hyperswarm | Built on that DHT with the stable keypair. Joins the election topic as client and server; the archive host joins its topic server-only, readers client-only. One connection replicates the whole Corestore | `bin/countersign.js:69`, `:273` | `peers` listed the real iPad at 192.168.1.241 and the PDP agent |
+| hypercore-crypto | Hashes each photo so a picture can be matched to its sheet | `lib/countersign.js`, `lib/archive.js` | |
 
 ## Code map
 
 - `lib/tally.js`: the counting rules. Pure functions, no I/O, so every peer reaches the same answer. Start here.
 - `lib/countersign.js`: the `Countersign` class. Writes (`addDesk`, `addAgent`, `submitSheet`), reads (`getUnit`, `getTotals`, `getPhoto`, ...), and `_apply`, which turns the shared log into the view.
+- `lib/archive.js`: the public Hyperdrive archive, written by any peer started with `--archive` and read by anyone with its key (`--read-archive <key>`).
 - `bin/countersign.js`: a terminal app that joins the real network.
 - `scripts/demo.js`: a whole election in one process.
 - `test/`: `tally.test.js` for the rules, `countersign.test.js` for multi-peer behaviour.

@@ -4,6 +4,7 @@
 // Nothing here is mobile-specific: it is the same lib/countersign.js the CLI uses.
 import Corestore from 'corestore'
 import Hyperswarm from 'hyperswarm'
+import HyperDHT from 'hyperdht'
 import b4a from 'b4a'
 import Countersign from '../lib/countersign.js'
 
@@ -35,7 +36,10 @@ const app = new Countersign(store, { bootstrap: join ? b4a.from(join, 'hex') : n
 await app.ready()
 const me = hex(app.writerKey)
 
-const swarm = new Hyperswarm()
+// A stable network identity from this Corestore, so the iPad keeps its DHT key
+// across launches, and one DHT node the screens can ask about NAT
+const dht = new HyperDHT()
+const swarm = new Hyperswarm({ dht, keyPair: await store.createKeyPair('countersign-swarm') })
 swarm.on('connection', (conn) => {
   app.replicate(conn)
   conn.on('error', () => {})
@@ -132,6 +136,7 @@ function sendState() {
           members,
           rejected,
           peers: swarm.connections.size,
+          nat: { host: dht.host, firewalled: dht.firewalled, randomized: dht.randomized },
           writable: app.base.writable
         }
       })
