@@ -7,6 +7,7 @@ import Hyperswarm from 'hyperswarm'
 import HyperDHT from 'hyperdht'
 import b4a from 'b4a'
 import Countersign from '../lib/countersign.js'
+import { readState } from '../lib/state.js'
 
 const { IPC } = BareKit
 const [documents, join] = Bare.argv
@@ -115,25 +116,11 @@ function sendState() {
   }
   pending = (async () => {
     try {
-      const [election, role, totals, summary, units, members, rejected] = await Promise.all([
-        app.getElection(),
-        app.getRole(),
-        app.getTotals(),
-        app.getSummary(),
-        app.listUnits(),
-        app.listMembers(),
-        ownRejections()
-      ])
-      for (const u of units) u.sheetList = await app.getSheets(u.unit)
+      const [view, rejected] = await Promise.all([readState(app), ownRejections()])
       send({
         event: 'state',
         state: {
-          election,
-          role,
-          totals,
-          summary,
-          units,
-          members,
+          ...view,
           rejected,
           peers: swarm.connections.size,
           nat: { host: dht.host, firewalled: dht.firewalled, randomized: dht.randomized },

@@ -18,7 +18,9 @@ function time(label, n, fn) {
     const t = process.hrtime.bigint();
     for (let i = 0; i < n; i++) await fn(i);
     const ms = Number(process.hrtime.bigint() - t) / 1e6;
-    console.log(`${label.padEnd(34)} ${(ms * 1000 / n).toFixed(2).padStart(9)} µs/op  (${n} ops, ${ms.toFixed(0)} ms)`);
+    console.log(
+      `${label.padEnd(34)} ${((ms * 1000) / n).toFixed(2).padStart(9)} µs/op  (${n} ops, ${ms.toFixed(0)} ms)`,
+    );
     return ms;
   })();
 }
@@ -62,12 +64,24 @@ const pic = b4a.alloc(64, 1);
 const unit = (i) => `LA-${String(i).padStart(6, "0")}`;
 let t = process.hrtime.bigint();
 for (let i = 0; i < UNITS; i++) {
-  await ada.submitSheet({ unit: unit(i), votes: votesA, photo: pic, at: "2027-03-11T15:00:00Z" });
-  await bola.submitSheet({ unit: unit(i), votes: i % 7 ? votesA : votesB, photo: pic, at: "2027-03-11T15:01:00Z" });
+  await ada.submitSheet({
+    unit: unit(i),
+    votes: votesA,
+    photo: pic,
+    at: "2027-03-11T15:00:00Z",
+  });
+  await bola.submitSheet({
+    unit: unit(i),
+    votes: i % 7 ? votesA : votesB,
+    photo: pic,
+    at: "2027-03-11T15:01:00Z",
+  });
 }
 await sync(peers.map((x) => x.p.base));
 const applyMs = Number(process.hrtime.bigint() - t) / 1e6;
-console.log(`${"append + apply, 2 sheets/unit".padEnd(34)} ${(applyMs * 1000 / (UNITS * 2)).toFixed(2).padStart(9)} µs/sheet (${UNITS * 2} sheets, ${applyMs.toFixed(0)} ms)`);
+console.log(
+  `${"append + apply, 2 sheets/unit".padEnd(34)} ${((applyMs * 1000) / (UNITS * 2)).toFixed(2).padStart(9)} µs/sheet (${UNITS * 2} sheets, ${applyMs.toFixed(0)} ms)`,
+);
 
 // Reading the whole view for the screens
 await time(`read state (${UNITS} units)`, 10, async () => {
