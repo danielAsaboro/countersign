@@ -12,8 +12,8 @@ const options: { title: string; body: string; icon: SFSymbol; go: () => void }[]
     go: () => router.push({ pathname: '/onboarding/join', params: { as: 'member' } })
   },
   {
-    title: 'Watch an election',
-    body: 'Follow the totals and open the photo behind any unit',
+    title: 'Upload or follow results',
+    body: 'Send any polling unit’s sheet, no account needed',
     icon: 'eye',
     go: () => router.push({ pathname: '/onboarding/join', params: { as: 'observer' } })
   },

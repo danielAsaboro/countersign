@@ -14,18 +14,28 @@ import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Card, Icon } from '../../../src/components/ui'
 import { PARTIES, unitInfo, type Party } from '../../../src/mock'
 import { useStore } from '../../../src/store'
+import { useUnitName } from '../../../src/useUnitName'
 import { c, radius, space, type } from '../../../src/theme'
 
 // iPad's number pad floats over the next rows; the docked keyboard with a
 // digit row keeps every field visible and has a Next key
 const DIGITS = Platform.OS === 'ios' && Platform.isPad ? 'numbers-and-punctuation' : 'number-pad'
 
+const FORM_ROWS = [
+  ['registered', 'Registered voters'],
+  ['accredited', 'Accredited voters'],
+  ['rejected', 'Rejected ballots']
+] as const
+
 export default function Figures() {
   const { photo } = useLocalSearchParams<{ photo?: string }>()
   const store = useStore()
   const unit = unitInfo(store.me.unit)
+  const place = useUnitName(store.me.unit)
   const [values, setValues] = useState<Record<string, string>>({})
   const [total, setTotal] = useState('')
+  // The rest of the EC8A, optional: what turnout and over-voting checks need
+  const [form, setForm] = useState<Record<string, string>>({})
   const inputs = useRef<(TextInput | null)[]>([])
 
   const nums = PARTIES.map((p) => Number(values[p]))
@@ -37,7 +47,17 @@ export default function Figures() {
 
   const send = () => {
     const votes = Object.fromEntries(PARTIES.map((p, i) => [p, nums[i]]))
-    router.push({ pathname: '/capture/sent', params: { votes: JSON.stringify(votes), photo } })
+    const extra = Object.fromEntries(
+      FORM_ROWS.filter(([k]) => form[k]).map(([k]) => [k, Number(form[k])])
+    )
+    router.push({
+      pathname: '/capture/sent',
+      params: {
+        votes: JSON.stringify(votes),
+        form: JSON.stringify({ ...extra, valid: stated }),
+        photo
+      }
+    })
   }
 
   return (
@@ -58,7 +78,7 @@ export default function Figures() {
             )}
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[type.headline, { color: c.text }]}>{unit.place}</Text>
+            <Text style={[type.headline, { color: c.text }]}>{place}</Text>
             <Text style={[type.footnote, type.mono, { color: c.secondary }]}>{unit.unit}</Text>
           </View>
         </View>
@@ -99,7 +119,8 @@ export default function Figures() {
               selectTextOnFocus
               placeholder='0'
               placeholderTextColor={c.muted}
-              returnKeyType='done'
+              returnKeyType='next'
+              onSubmitEditing={() => inputs.current[PARTIES.length + 1]?.focus()}
               style={[s.input, type.figure]}
             />
           </View>
@@ -120,10 +141,31 @@ export default function Figures() {
           </View>
         )}
 
+        <Card>
+          {FORM_ROWS.map(([k, label], i) => (
+            <View key={k} style={[s.row, i < FORM_ROWS.length - 1 && s.rule]}>
+              <Text style={[type.headline, { color: c.text, flex: 1 }]}>{label}</Text>
+              <TextInput
+                ref={(r) => {
+                  inputs.current[PARTIES.length + 1 + i] = r
+                }}
+                value={form[k] ?? ''}
+                onChangeText={(t) => setForm((f) => ({ ...f, [k]: t.replace(/\D/g, '') }))}
+                keyboardType={DIGITS}
+                autoComplete='off'
+                textContentType='none'
+                selectTextOnFocus
+                placeholder='–'
+                placeholderTextColor={c.muted}
+                returnKeyType={i < FORM_ROWS.length - 1 ? 'next' : 'done'}
+                onSubmitEditing={() => inputs.current[PARTIES.length + 2 + i]?.focus()}
+                style={[s.input, type.figure]}
+              />
+            </View>
+          ))}
+        </Card>
+
         <Button label='Sign and send' icon='signature' disabled={!matches} onPress={send} />
-        <Text style={[type.footnote, { color: c.muted, textAlign: 'center' }]}>
-          Signed as {store.me.name} · {store.party} agent
-        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   )

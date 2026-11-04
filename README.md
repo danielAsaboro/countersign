@@ -98,6 +98,46 @@ node bin/countersign.js --storage ./data/press --join <election key> --watch
 
 `rejected` lists any write the rules refused, with the reason.
 
+## Anyone can upload; the country collates itself
+
+Party agents are the strong signal, but they cannot be everywhere. So anyone
+with the election key can upload a polling unit's result sheet (Form EC8A)
+from their own Hypercore, with no account and no one's permission
+(`lib/citizens.js`). Peers swap the keys of those cores over a Protomux
+channel on the connection Corestore already uses, so a sheet reaches peers
+its author never meets.
+
+Every peer then collates everything it holds (`lib/collate.js`), up INEC's own
+chain: polling unit (EC8A) → ward (EC8B) → LGA (EC8C) → state (EC8D) →
+national (EC8E).
+
+- **Confidence per unit** grows with independent agreement: a party agent's
+  sheet weighs 3, each distinct citizen photo 1 (the same photo from many keys
+  counts once). Disagreement flags the unit; an even split counts for nobody.
+- **Checks**: more accredited than registered voters, more ballots than
+  accredited voters, party votes that do not add up, unreconciled ballots,
+  turnout far from the rest of its LGA (median and MAD), turnout above 95%,
+  95% landslides, and a last-digit test per area (chi-square plus an effect
+  size, so a big sample's natural lean is not mistaken for fraud).
+- **Coverage** against the gazetteer: `gazetteer/nigeria.json`, 119,241 polling
+  units with their INEC codes from github.com/aligorithm/allnigeria-api (MIT).
+  It is INEC's pre-2021 delimitation; a newer unit still collates by its code
+  (24-01-05-900 sits under ward 24/01/05), it just has no name.
+- **Speed**: codes are packed integers (`lib/geo.js`), so every area is a
+  contiguous slice. A whole country, 296k sheets across 119k units, collates
+  in 0.2 s on a laptop (`node bench/nation.js`).
+- **Later**: every sheet records how its numbers were read (`extraction:
+  { method: "typed" | "qr" | "model", confidence }`), so QR and image-model
+  readings slot in and can be weighed apart from typed ones.
+
+```bash
+node bin/countersign.js --storage data/me --join <election key>
+> cite 24-01-05-012 sheet.jpg APC=120 LP=301 PDP=98 registered=900 accredited=540 valid=519
+> collate                 # the nation
+> collate state 24        # Lagos
+> collate ward 24/01/05   # one ward and its units
+```
+
 ## The iPad app
 
 `mobile/` is an Expo app. The peer itself is `mobile/worklet.mjs`, which runs the same `lib/countersign.js` inside a Bare worklet (react-native-bare-kit), so the iPad is a full peer: its own Corestore, Autobase writer, Hyperblobs photo core and Hyperswarm connection. The screens read the worklet's view over IPC (`mobile/src/live.ts`).

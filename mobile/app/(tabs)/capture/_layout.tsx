@@ -11,6 +11,7 @@ export default function Layout() {
     >
       <Stack.Screen name='index' options={{ headerShown: false }} />
       <Stack.Screen name='figures' options={{ title: 'Figures', headerTransparent: true }} />
+      <Stack.Screen name='unit' options={{ title: 'Polling unit', headerTransparent: true }} />
       <Stack.Screen name='sent' options={{ headerShown: false, gestureEnabled: false }} />
     </Stack>
   )

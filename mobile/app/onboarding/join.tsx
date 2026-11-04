@@ -47,7 +47,7 @@ export default function Join() {
       contentInsetAdjustmentBehavior='automatic'
     >
       <Text style={[type.largeTitle, { color: c.text }]}>
-        {observer ? 'Watch an election' : 'Join an election'}
+        {observer ? 'Upload or follow results' : 'Join an election'}
       </Text>
 
       {state !== 'found' && (

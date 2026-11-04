@@ -12,7 +12,11 @@ import { c, space, type } from '../../../src/theme'
 type Step = 'signing' | 'sending'
 
 export default function Sent() {
-  const { votes: raw, photo } = useLocalSearchParams<{ votes: string; photo?: string }>()
+  const {
+    votes: raw,
+    form: rawForm,
+    photo
+  } = useLocalSearchParams<{ votes: string; form?: string; photo?: string }>()
   const votes: Votes = JSON.parse(raw || '{}')
   const store = useStore()
   const unit = unitInfo(store.me.unit)
@@ -24,14 +28,19 @@ export default function Sent() {
     try {
       if (photo && photo !== 'mock') base64 = new File(photo).base64Sync()
     } catch {}
-    store.submit({ unit: unit.unit, votes, photo: base64 }, setStep).then((r) => {
-      Haptics.notificationAsync(
-        r.outcome === 'refused'
-          ? Haptics.NotificationFeedbackType.Error
-          : Haptics.NotificationFeedbackType.Success
+    store
+      .submit(
+        { unit: unit.unit, votes, form: rawForm ? JSON.parse(rawForm) : null, photo: base64 },
+        setStep
       )
-      setResult(r)
-    })
+      .then((r) => {
+        Haptics.notificationAsync(
+          r.outcome === 'refused'
+            ? Haptics.NotificationFeedbackType.Error
+            : Haptics.NotificationFeedbackType.Success
+        )
+        setResult(r)
+      })
   }, [])
 
   // Did a rival already sign these exact figures?

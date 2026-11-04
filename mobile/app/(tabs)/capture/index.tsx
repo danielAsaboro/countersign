@@ -1,12 +1,13 @@
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
-import { router } from 'expo-router'
+import { Redirect, router } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Glass, Icon } from '../../../src/components/ui'
 import { unitInfo } from '../../../src/mock'
+import { useUnitName } from '../../../src/useUnitName'
 import { useStore } from '../../../src/store'
 import { space, type } from '../../../src/theme'
 
@@ -35,6 +36,10 @@ export default function Capture() {
   }
 
   const unit = unitInfo(store.me.unit)
+  const place = useUnitName(store.me.unit)
+
+  // Anyone uploading picks their polling unit first; agents have one already
+  if (!store.me.unit) return <Redirect href='/capture/unit' />
 
   return (
     <View style={s.root}>
@@ -82,12 +87,16 @@ export default function Capture() {
       />
 
       <View style={[s.top, { paddingTop: insets.top + space.s }]}>
-        <Glass style={s.unitPill}>
-          <Icon name='mappin.and.ellipse' size={14} color='#fff' />
-          <Text style={[type.subhead, { color: '#fff', fontWeight: '500' }]} numberOfLines={1}>
-            {unit.unit} · {unit.place}
-          </Text>
-        </Glass>
+        <Pressable onPress={() => router.push('/capture/unit')} disabled={store.role === 'agent'}>
+          <Glass style={s.unitPill}>
+            <Icon name='mappin.and.ellipse' size={14} color='#fff' />
+            <Text style={[type.subhead, { color: '#fff', fontWeight: '500' }]} numberOfLines={1}>
+              {unit.unit}
+              {place ? ` · ${place}` : ''}
+            </Text>
+            {store.role !== 'agent' && <Icon name='chevron.down' size={11} color='#fff' />}
+          </Glass>
+        </Pressable>
         {!live && permission && (
           <Pressable onPress={request}>
             <Glass style={s.unitPill}>

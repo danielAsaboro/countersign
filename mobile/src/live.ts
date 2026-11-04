@@ -51,7 +51,18 @@ type LiveState = {
   members: LiveMember[]
   peers: number
   writable: boolean
+  citizens: number
+  myUploads: { unit: string; votes: Votes; form: Form | null; at: string }[]
 }
+
+// The EC8A numbers besides each party's votes
+export type Form = Partial<
+  Record<
+    'registered' | 'accredited' | 'issued' | 'unused' | 'spoiled' | 'rejected' | 'valid' | 'used',
+    number
+  >
+>
+export type Level = 'national' | 'state' | 'lga' | 'ward' | 'unit'
 
 const session = new File(Paths.document, 'countersign-session.json')
 const time = (iso: string | null) => (iso ? new Date(iso).toTimeString().slice(0, 5) : '')
@@ -95,6 +106,8 @@ export function useLiveStore() {
   const [announced, setAnnounced] = useState(false)
   const [onboarded, setOnboarded] = useState(false)
   const [watching, setWatching] = useState(false)
+  // The polling unit someone uploading without a party role chose
+  const [chosenUnit, setChosenUnit] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   function start(join: string | null) {
@@ -159,15 +172,16 @@ export function useLiveStore() {
         const saved = JSON.parse(session.textSync())
         start(saved.join)
         setWatching(!!saved.watching)
+        setChosenUnit(saved.unit || '')
         setOnboarded(true)
       }
     } catch {}
     return () => worklet.current?.terminate()
   }, [])
 
-  const save = (join: string | null, watch: boolean) => {
+  const save = (join: string | null, watch: boolean, unit = chosenUnit) => {
     try {
-      session.write(JSON.stringify({ join, watching: watch }))
+      session.write(JSON.stringify({ join, watching: watch, unit }))
     } catch {}
   }
 
@@ -212,7 +226,18 @@ export function useLiveStore() {
     nextSend: 'succeeds' as const,
     units,
     members,
-    mine: units.flatMap((u) => u.sheets).filter((x) => x.agent === writerKey),
+    // A party agent's sheets live in the shared log; anyone else's in their own core
+    mine: (units.flatMap((u) => u.sheets).filter((x) => x.agent === writerKey) as Sheet[]).concat(
+      (live?.myUploads ?? []).map((u) => ({
+        id: `${u.unit}-mine`,
+        unit: u.unit,
+        agent: writerKey,
+        name: 'You',
+        party: party,
+        votes: u.votes,
+        at: time(u.at)
+      }))
+    ),
     peers: live?.peers ?? 0,
     error,
     election: {
@@ -225,7 +250,7 @@ export function useLiveStore() {
       key: writerKey,
       name: roleRecord?.name ?? '',
       party,
-      unit: roleRecord?.unit ?? ''
+      unit: roleRecord?.unit ?? chosenUnit
     },
     patch: (_: object) => {},
 
@@ -259,15 +284,18 @@ export function useLiveStore() {
     },
 
     async submit(
-      sheet: { unit: string; votes: Votes; photo?: string },
+      sheet: { unit: string; votes: Votes; form?: Form | null; photo?: string },
       onStep: (step: 'signing' | 'sending') => void
     ): Promise<{ outcome: SendOutcome; reason?: string }> {
       onStep('signing')
       const photo =
         sheet.photo ?? b4a.toString(b4a.from(`sample sheet ${sheet.unit} ${Date.now()}`), 'base64')
-      const done = call<{ outcome: SendOutcome; reason?: string }>('submit', {
+      // Party agents sign into the shared log; anyone else into their own core
+      const asAgent = roleRecord?.role === 'agent' && !watching
+      const done = call<{ outcome: SendOutcome; reason?: string }>(asAgent ? 'submit' : 'cite', {
         unit: sheet.unit,
         votes: sheet.votes,
+        form: sheet.form ?? null,
         photo
       })
       setTimeout(() => onStep('sending'), 400)
@@ -282,6 +310,26 @@ export function useLiveStore() {
     photo(unit: string, agent: string) {
       return call<string | null>('photo', { unit, agent })
     },
+
+    // One area of the country, collated on the worklet from every sheet held
+    area(level: Level, code: number) {
+      return call<any>('area', { level, code })
+    },
+
+    searchUnits(q: string) {
+      return call<{ code: number; unit: string; name: string }[]>('searchUnits', { q })
+    },
+
+    unitName(unit: string) {
+      return call<string | null>('unitName', { unit })
+    },
+
+    chooseUnit(unit: string) {
+      setChosenUnit(unit)
+      save(keys?.convener ? null : (keys?.key ?? null), watching, unit)
+    },
+
+    citizens: live?.citizens ?? 0,
 
     unit(code: string) {
       return units.find((u) => u.unit === code) || null

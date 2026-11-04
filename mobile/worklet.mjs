@@ -8,6 +8,10 @@ import HyperDHT from 'hyperdht'
 import b4a from 'b4a'
 import Countersign from '../lib/countersign.js'
 import { readState } from '../lib/state.js'
+import Citizens from '../lib/citizens.js'
+import { collate, rollup, children, unitDetail } from '../lib/collate.js'
+import { Gazetteer, parseUnit, formatUnit } from '../lib/geo.js'
+import nigeria from '../gazetteer/nigeria.json' with { type: 'json' }
 
 const { IPC } = BareKit
 const [documents, join] = Bare.argv
@@ -37,12 +41,19 @@ const app = new Countersign(store, { bootstrap: join ? b4a.from(join, 'hex') : n
 await app.ready()
 const me = hex(app.writerKey)
 
+// Anyone's uploads: this iPad's own core plus every core heard of by gossip
+const citizens = new Citizens(store, app.key)
+await citizens.ready()
+citizens.on('update', sendState)
+const gazetteer = new Gazetteer(nigeria)
+
 // A stable network identity from this Corestore, so the iPad keeps its DHT key
 // across launches, and one DHT node the screens can ask about NAT
 const dht = new HyperDHT()
 const swarm = new Hyperswarm({ dht, keyPair: await store.createKeyPair('countersign-swarm') })
 swarm.on('connection', (conn) => {
   app.replicate(conn)
+  citizens.attach(conn)
   conn.on('error', () => {})
   conn.on('close', sendState)
   sendState()
@@ -80,6 +91,33 @@ const commands = {
   describe({ name, convener }) {
     return app.describeElection({ name, convener })
   },
+  // Anyone can upload, member or not
+  cite({ unit, votes, form, photo }) {
+    return citizens
+      .submit({ unit, votes, form: form || null, photo: b4a.from(photo || '', 'base64') })
+      .then(() => ({ outcome: swarm.connections.size ? 'sent' : 'queued' }))
+  },
+  // One area of the country, collated from every sheet this iPad holds
+  async area({ level, code }) {
+    const c = collate(await allSubmissions())
+    if (level === 'unit') {
+      const unit = formatUnit(code)
+      return { unit: unitDetail(c, unit), name: gazetteer.name(code, 'unit') }
+    }
+    return {
+      area: rollup(c, code, level, gazetteer),
+      children: children(c, code, level, gazetteer)
+    }
+  },
+  searchUnits({ q }) {
+    const code = parseUnit(q)
+    if (code !== -1) return [{ code, unit: formatUnit(code), name: gazetteer.name(code, 'unit') || 'Not in the gazetteer yet' }]
+    return gazetteer.search(q, 30)
+  },
+  unitName({ unit }) {
+    const code = parseUnit(unit)
+    return code === -1 ? null : gazetteer.name(code, 'unit')
+  },
   async photo({ unit, agent }) {
     const buf = await app.getPhoto(unit, agent, { timeout: 20000 })
     return buf ? b4a.toString(buf, 'base64') : null
@@ -97,6 +135,19 @@ async function run({ id, cmd, args }) {
   } catch (err) {
     send({ id, ok: false, error: err.message })
   }
+}
+
+async function allSubmissions() {
+  const agents = (await app.listAllSheets()).map((sh) => ({
+    unit: sh.unit,
+    source: 'agent',
+    who: sh.agent,
+    party: sh.party,
+    photo: sh.photo.hash,
+    votes: sh.votes,
+    form: sh.form
+  }))
+  return agents.concat(citizens.submissions())
 }
 
 async function ownRejections() {
@@ -122,6 +173,8 @@ function sendState() {
         state: {
           ...view,
           rejected,
+          citizens: citizens.version,
+          myUploads: citizens.sheets[citizens.keys.indexOf(hex(citizens.key))]?.map((s) => s.sheet) ?? [],
           peers: swarm.connections.size,
           nat: { host: dht.host, firewalled: dht.firewalled, randomized: dht.randomized },
           writable: app.base.writable

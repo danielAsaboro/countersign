@@ -1,6 +1,8 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Settings } from 'react-native'
-import { useLiveStore } from './live'
+import { useLiveStore, type Form, type Level } from './live'
+import { collate, rollup, children, unitDetail } from '../../lib/collate.js'
+import { parseUnit, formatUnit } from '../../lib/geo.js'
 import {
   election,
   me,
@@ -80,6 +82,27 @@ function useMockStore() {
         setTimeout(() => patch({ feed: 'live' }), 1800)
       },
 
+      // Sample collation for design review: the stand-in units under real codes
+      async area(level: Level, code: number) {
+        const c = collate(sampleCitizens())
+        if (level === 'unit') return { unit: unitDetail(c, formatUnit(code)), name: null }
+        return { area: rollup(c, code, level), children: children(c, code, level) }
+      },
+
+      async searchUnits(q: string) {
+        return sampleCitizens()
+          .map((x) => ({ code: parseUnit(x.unit), unit: x.unit, name: 'Sample unit ' + x.unit }))
+          .filter((x) => x.unit.includes(q) || x.name.toLowerCase().includes(q.toLowerCase()))
+      },
+
+      async unitName(_unit: string): Promise<string | null> {
+        return null
+      },
+
+      chooseUnit(_unit: string) {},
+
+      citizens: 0,
+
       async startElection(_name: string, _convener: string) {
         await wait(1400)
       },
@@ -89,7 +112,7 @@ function useMockStore() {
       },
 
       async submit(
-        sheet: { unit: string; votes: Votes; photo?: string },
+        sheet: { unit: string; votes: Votes; form?: Form | null; photo?: string },
         onStep: (step: 'signing' | 'sending') => void
       ): Promise<{ outcome: SendOutcome; reason?: string }> {
         onStep('signing')
@@ -157,4 +180,27 @@ export function useStore() {
   const s = useContext(Ctx)
   if (!s) throw new Error('useStore outside StoreProvider')
   return s
+}
+
+// A spread of agreeing and contested citizen sheets in two Lagos wards
+function sampleCitizens() {
+  const out: any[] = []
+  for (let p = 1; p <= 9; p++) {
+    const unit = `24-01-05-${String(p).padStart(3, '0')}`
+    const votes = { APC: 100 + p * 7, LP: 180 + p * 11, PDP: 40 + p, NNPP: 9 + p }
+    const valid = votes.APC + votes.LP + votes.PDP + votes.NNPP
+    const form = { registered: 900, accredited: valid + 8, valid, rejected: 8 }
+    for (let k = 0; k < 1 + (p % 3); k++)
+      out.push({ unit, source: 'citizen', who: `${p}-${k}`, photo: `${p}-${k}`, votes, form })
+    if (p === 4)
+      out.push({
+        unit,
+        source: 'citizen',
+        who: 'x',
+        photo: 'x',
+        votes: { ...votes, APC: 400 },
+        form
+      })
+  }
+  return out
 }
