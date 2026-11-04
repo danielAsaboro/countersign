@@ -18,6 +18,7 @@ const HELP = `
   tally                                     the live totals
   rejected                                  writes the rules refused
   whoami                                    your keys and role
+  peers                                     how many peers are connected now
   quit
 `;
 
@@ -177,6 +178,8 @@ async function run([cmd, ...args]) {
         role ? `${role.role} ${role.party || ""}` : "not a writer yet",
       );
     }
+    case "peers":
+      return console.log(swarm.connections.size, "connected");
     case "quit":
       return false;
     default:
