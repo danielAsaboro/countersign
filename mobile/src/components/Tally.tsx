@@ -87,7 +87,12 @@ export function KeyQR({ value, size = 180 }: { value: string; size?: number }) {
   // The key arrives a moment after launch; the QR library throws on empty input
   if (!value) {
     return (
-      <View style={[s.qr, { width: size + 32, height: size + 32, alignItems: 'center', justifyContent: 'center' }]}>
+      <View
+        style={[
+          s.qr,
+          { width: size + 32, height: size + 32, alignItems: 'center', justifyContent: 'center' }
+        ]}
+      >
         <ActivityIndicator />
       </View>
     )

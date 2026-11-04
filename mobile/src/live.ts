@@ -61,6 +61,15 @@ function place(code: string) {
   return known ? { place: known.place, ward: known.ward } : { place: code, ward: '' }
 }
 
+function newest(sheets: LiveSheet[]) {
+  const at =
+    sheets
+      .map((s) => s.at || '')
+      .sort()
+      .pop() || null
+  return { updated: time(at), updatedAt: at ?? undefined }
+}
+
 function toSheet(s: LiveSheet): Sheet {
   return {
     id: `${s.unit}-${s.agent}`,
@@ -78,6 +87,7 @@ export function useLiveStore() {
   const calls = useRef(new Map<number, (msg: any) => void>())
   const nextId = useRef(0)
   const waiters = useRef<((s: LiveState) => void)[]>([])
+  const latest = useRef<LiveState | null>(null)
   const [keys, setKeys] = useState<{ key: string; writerKey: string; convener: boolean } | null>(
     null
   )
@@ -89,6 +99,7 @@ export function useLiveStore() {
 
   function start(join: string | null) {
     worklet.current?.terminate()
+    latest.current = null
     setLive(null)
     setAnnounced(false)
     const w = new Worklet()
@@ -105,6 +116,7 @@ export function useLiveStore() {
         else if (msg.event === 'announced') setAnnounced(true)
         else if (msg.event === 'error') setError(msg.error)
         else if (msg.event === 'state') {
+          latest.current = msg.state
           setLive(msg.state)
           for (const fn of waiters.current.splice(0)) fn(msg.state)
         } else calls.current.get(msg.id)?.(msg)
@@ -134,7 +146,9 @@ export function useLiveStore() {
           resolve(s)
         } else waiters.current.push(check)
       }
-      waiters.current.push(check)
+      // Already true? A device that is already a member gets no further update
+      if (latest.current) check(latest.current)
+      else waiters.current.push(check)
     })
   }
 
@@ -166,12 +180,7 @@ export function useLiveStore() {
         votes: u.votes,
         claims: u.claims,
         sheets: u.sheetList.map(toSheet),
-        updated: time(
-          u.sheetList
-            .map((s) => s.at || '')
-            .sort()
-            .pop() || null
-        )
+        ...newest(u.sheetList)
       })),
     [live]
   )

@@ -31,10 +31,16 @@ export default function Welcome() {
   const scroller = useRef<ScrollView>(null)
   const visual = Math.min(width - 64, width >= 700 ? 520 : 380, height * 0.42)
 
+  // The page a tap is heading to. A ref, so taps during the slide still count,
+  // and only a swipe (not our own scrollTo) may move it.
+  const target = useRef(0)
+  const dragging = useRef(false)
+
   const next = () => {
-    if (page === pages.length - 1) return router.push('/onboarding/choose')
-    scroller.current?.scrollTo({ x: width * (page + 1), animated: true })
-    setPage(page + 1)
+    if (target.current === pages.length - 1) return router.push('/onboarding/choose')
+    target.current += 1
+    scroller.current?.scrollTo({ x: width * target.current, animated: true })
+    setPage(target.current)
   }
 
   return (
@@ -50,7 +56,15 @@ export default function Welcome() {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+          onScrollBeginDrag={() => {
+            dragging.current = true
+          }}
+          onMomentumScrollEnd={(e) => {
+            if (!dragging.current) return
+            dragging.current = false
+            target.current = Math.round(e.nativeEvent.contentOffset.x / width)
+            setPage(target.current)
+          }}
         >
           {pages.map((p, i) => (
             <View key={p.title} style={[s.page, { width }]}>

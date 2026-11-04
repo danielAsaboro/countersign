@@ -26,6 +26,8 @@ export type Unit = {
   claims: Claim[]
   sheets: Sheet[]
   updated: string
+  // ISO time of the newest sheet, so units sort across days
+  updatedAt?: string
 }
 
 export type Member = {

@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  Platform,
   TextInput,
   View
 } from 'react-native'
@@ -14,6 +15,10 @@ import { Button, Card, Icon } from '../../../src/components/ui'
 import { PARTIES, unitInfo, type Party } from '../../../src/mock'
 import { useStore } from '../../../src/store'
 import { c, radius, space, type } from '../../../src/theme'
+
+// iPad's number pad floats over the next rows; the docked keyboard with a
+// digit row keeps every field visible and has a Next key
+const DIGITS = Platform.OS === 'ios' && Platform.isPad ? 'numbers-and-punctuation' : 'number-pad'
 
 export default function Figures() {
   const { photo } = useLocalSearchParams<{ photo?: string }>()
@@ -68,7 +73,9 @@ export default function Figures() {
                 }}
                 value={values[p] ?? ''}
                 onChangeText={(t) => setValues((v) => ({ ...v, [p]: t.replace(/\D/g, '') }))}
-                keyboardType='number-pad'
+                keyboardType={DIGITS}
+                autoComplete='off'
+                textContentType='none'
                 selectTextOnFocus
                 placeholder='0'
                 placeholderTextColor={c.muted}
@@ -86,10 +93,13 @@ export default function Figures() {
               }}
               value={total}
               onChangeText={(t) => setTotal(t.replace(/\D/g, ''))}
-              keyboardType='number-pad'
+              keyboardType={DIGITS}
+              autoComplete='off'
+              textContentType='none'
               selectTextOnFocus
               placeholder='0'
               placeholderTextColor={c.muted}
+              returnKeyType='done'
               style={[s.input, type.figure]}
             />
           </View>

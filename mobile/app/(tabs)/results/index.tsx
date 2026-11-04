@@ -91,10 +91,7 @@ export default function Results() {
         <Text style={[type.subhead, { color: c.secondary, flex: 1 }]}>
           {store.election.name}
           {list.length
-            ? ` · updated ${list
-                .map((u) => u.updated)
-                .sort()
-                .pop()}`
+            ? ` · updated ${[...list].sort((a, b) => (a.updatedAt ?? a.updated).localeCompare(b.updatedAt ?? b.updated)).pop()!.updated}`
             : ''}
         </Text>
         <NetworkPill network={store.network} peers={store.peers} />

@@ -37,7 +37,9 @@ export default function Sent() {
   // Did a rival already sign these exact figures?
   const live = store.unit(unit.unit)
   const counted =
-    live?.status === 'corroborated' && live.claims[0].parties.includes(store.party) ? live.claims[0] : null
+    live?.status === 'corroborated' && live.claims[0].parties.includes(store.party)
+      ? live.claims[0]
+      : null
 
   const done = () => {
     router.dismissAll()
