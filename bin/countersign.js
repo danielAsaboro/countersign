@@ -8,12 +8,20 @@ import HyperDHT from "hyperdht";
 import b4a from "b4a";
 import Countersign from "../lib/countersign.js";
 import Archive from "../lib/archive.js";
+import Citizens from "../lib/citizens.js";
+import { collate, rollup, children, unitDetail } from "../lib/collate.js";
+import { Gazetteer, parseUnit, formatCode, LEVELS } from "../lib/geo.js";
+import { FORM_FIELDS } from "../lib/tally.js";
 
 const HELP = `
   add-desk <writerKey> <PARTY> <name...>    convener only
   add-agent <writerKey> <PARTY> [UNIT] <name...>  convener, or a desk for its own party
   name <election> / <convener>              convener only, e.g. name Lagos governorship / Yiaga Africa
-  submit <UNIT> <photo> <PARTY=votes...>    agents only, e.g. submit LA-01-05-012 sheet.jpg APC=120 LP=301
+  submit <UNIT> <photo> <PARTY=votes...>    agents only, e.g. submit 24-01-05-012 sheet.jpg APC=120 LP=301
+  cite <UNIT> <photo> <PARTY=votes...> [registered=600 accredited=300 valid=290 ...]
+                                            anyone: upload a result sheet from your own core
+  collate [state|lga|ward|unit <code>]      the country, or one area: totals, coverage,
+                                            confidence, checks, and the areas inside it
   units                                     every polling unit and its status
   unit <UNIT>                               the sheets and claims for one unit
   photo <UNIT> <agentKey> <outFile>         fetch a sheet photo and check its hash
@@ -53,7 +61,22 @@ const app = new Countersign(store, {
 });
 await app.ready();
 
-swarm.on("connection", (conn) => app.replicate(conn));
+// Citizens' sheets: this peer's own core, plus every core it hears of by gossip
+const citizens = new Citizens(store, app.key, { seedPhotos: values.archive });
+await citizens.ready();
+const gazetteer = new Gazetteer(
+  JSON.parse(
+    await fs.readFile(
+      new URL("../gazetteer/nigeria.json", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
+
+swarm.on("connection", (conn) => {
+  app.replicate(conn);
+  citizens.attach(conn);
+});
 
 // Any peer can host the public archive; it rides the same connections, since
 // Autobase replicates the whole Corestore
@@ -71,6 +94,7 @@ await swarm.join(app.discoveryKey).flushed();
 const shutdown = async () => {
   await swarm.destroy();
   if (archive) await archive.close();
+  await citizens.close();
   await app.close();
   await store.close();
   process.exit(0);
@@ -167,6 +191,28 @@ async function run([cmd, ...args]) {
       await app.submitSheet({ unit, votes, photo: await fs.readFile(file) });
       await app.update();
       return printUnit(unit);
+    }
+    case "cite": {
+      const [unit, file, ...pairs] = args;
+      const votes = {};
+      const form = {};
+      for (const [k, v] of pairs.map((p) => p.split("="))) {
+        if (FORM_FIELDS.includes(k)) form[k] = Number(v);
+        else votes[k] = Number(v);
+      }
+      await citizens.submit({
+        unit,
+        votes,
+        form: Object.keys(form).length ? form : null,
+        photo: await fs.readFile(file),
+      });
+      return printArea("unit", unit);
+    }
+    case "collate": {
+      const [level = "national", code = "0"] = args;
+      if (!LEVELS.includes(level))
+        return console.log("level is one of", LEVELS.join(", "));
+      return printArea(level, code);
     }
     case "units":
       await app.update();
@@ -314,4 +360,103 @@ async function readArchive(key) {
   await reader.close();
   await store.close();
   process.exit(0);
+}
+
+// Every sheet this peer holds, from party agents (the Autobase) and citizens
+async function allSubmissions() {
+  await app.update();
+  const agents = (await app.listAllSheets()).map((sh) => ({
+    unit: sh.unit,
+    source: "agent",
+    who: sh.agent,
+    party: sh.party,
+    photo: sh.photo.hash,
+    votes: sh.votes,
+    form: sh.form,
+  }));
+  return agents.concat(citizens.submissions());
+}
+
+async function printArea(level, text) {
+  const c = collate(await allSubmissions());
+  if (level === "unit") {
+    const u = unitDetail(c, text);
+    if (!u) return console.log("no sheets for", text);
+    const name = gazetteer.name(parseUnit(text), "unit");
+    console.log(
+      `${u.unit}${name ? " " + name : ""}: ${u.status}, confidence ${pct(u.confidence)}, ${u.sources} sheet(s)`,
+    );
+    if (u.votes)
+      console.log(
+        "  figures",
+        JSON.stringify(u.votes),
+        u.form && Object.keys(u.form).length ? JSON.stringify(u.form) : "",
+      );
+    else
+      console.log("  not counted: the sheets disagree with no clear majority");
+    for (const cl of u.claims)
+      console.log(
+        `  claim: support ${cl.support} (${cl.parties.join(", ") || "no party"} agents, ${cl.photos} citizen photo(s))`,
+      );
+    if (u.flags.length) console.log("  checks:", u.flags.join(", "));
+    return;
+  }
+  const code = level === "national" ? 0 : codeFor(text, level);
+  if (code === -1)
+    return console.log("code like 24 (state), 24/01 (LGA), 24/01/05 (ward)");
+  const area = rollup(c, code, level, gazetteer);
+  printRollup(area, "");
+  const inside = children(c, code, level, gazetteer).filter(
+    (a) => a.units.reported > 0,
+  );
+  if (inside.length)
+    console.log(`  reporting areas inside (${inside.length}):`);
+  for (const a of inside.slice(0, 40)) printRollup(a, "    ", true);
+}
+
+function printRollup(a, indent, short = false) {
+  const where = `${formatCode(a.code, a.level)} ${a.name || ""}`.trim();
+  const cov =
+    a.coverage === null ? "" : ` of ${a.units.expected} (${pct(a.coverage)})`;
+  console.log(
+    `${indent}${where}: ${a.units.reported} units${cov}, confidence ${pct(a.confidence)}`,
+  );
+  const top = Object.entries(a.votes)
+    .slice(0, short ? 3 : 8)
+    .map(([p, v]) => `${p} ${v}`)
+    .join("  ");
+  if (top) console.log(`${indent}  ${top}`);
+  if (short) return;
+  if (a.turnout !== null)
+    console.log(
+      `${indent}  turnout ${pct(a.turnout)} (${a.accredited} of ${a.registered} registered)`,
+    );
+  console.log(
+    `${indent}  units: ${Object.entries(a.status)
+      .map(([k, v]) => `${v} ${k}`)
+      .join(", ")}`,
+  );
+  const flagged = Object.entries(a.flags).filter(([, n]) => n > 0);
+  if (flagged.length)
+    console.log(
+      `${indent}  checks: ${flagged.map(([k, n]) => `${n} ${k}`).join(", ")}`,
+    );
+  if (a.lastDigit.chi2 !== null)
+    console.log(
+      `${indent}  last digits: ${a.lastDigit.suspicious ? "SUSPICIOUS" : "consistent with real counts"} (n ${a.lastDigit.n}, chi2 ${a.lastDigit.chi2.toFixed(1)})`,
+    );
+}
+
+// "24", "24/01", "24/01/05" -> a code inside that area
+function codeFor(text, level) {
+  const parts = String(text).split(/[-/]/).map(Number);
+  const need = LEVELS.indexOf(level);
+  if (parts.length < need || parts.some((n) => !Number.isInteger(n) || n < 0))
+    return -1;
+  const [ss = 0, ll = 0, ww = 0] = parts;
+  return ((ss * 100 + ll) * 100 + ww) * 1000;
+}
+
+function pct(x) {
+  return (x * 100).toFixed(1) + "%";
 }
