@@ -48,30 +48,51 @@ for (let i = 0; i < UNITS; i += 50) {
     const t = process.hrtime.bigint();
     for (let j = i; j < i + 50; j++) {
       await e.ada.submitSheet({ unit: unit(j), votes: A, photo: pic, at: "x" });
-      await e.bola.submitSheet({ unit: unit(j), votes: j % 7 ? A : B, photo: pic, at: "x" });
+      await e.bola.submitSheet({
+        unit: unit(j),
+        votes: j % 7 ? A : B,
+        photo: pic,
+        at: "x",
+      });
     }
     await sync(e.peers.map((x) => x.p.base));
     e.ms += Number(process.hrtime.bigint() - t) / 1e6;
   }
 }
 const per = (e) => ((e.ms * 1000) / (UNITS * 2)).toFixed(0);
-console.log(`append + apply   before ${per(before)} µs/sheet   after ${per(after)} µs/sheet   ${(before.ms / after.ms).toFixed(2)}x`);
+console.log(
+  `append + apply   before ${per(before)} µs/sheet   after ${per(after)} µs/sheet   ${(before.ms / after.ms).toFixed(2)}x`,
+);
 
 // Same view contents either way
 const sb = await readBefore(before.convener);
 const sa = await readAfter(after.convener);
-console.log("same totals and summary:", JSON.stringify([sb.totals, sb.summary]) === JSON.stringify([sa.totals, sa.summary]));
+console.log(
+  "same totals and summary:",
+  JSON.stringify([sb.totals, sb.summary]) ===
+    JSON.stringify([sa.totals, sa.summary]),
+);
 
-const rb = [], ra = [];
+const rb = [],
+  ra = [];
 for (let r = 0; r < 7; r++) {
-  let t = process.hrtime.bigint(); await readBefore(before.convener); rb.push(Number(process.hrtime.bigint() - t) / 1e6);
-  t = process.hrtime.bigint(); await readAfter(after.convener); ra.push(Number(process.hrtime.bigint() - t) / 1e6);
+  let t = process.hrtime.bigint();
+  await readBefore(before.convener);
+  rb.push(Number(process.hrtime.bigint() - t) / 1e6);
+  t = process.hrtime.bigint();
+  await readAfter(after.convener);
+  ra.push(Number(process.hrtime.bigint() - t) / 1e6);
 }
 const med = (x) => x.sort((p, q) => p - q)[3];
-console.log(`read state (${UNITS} units)   before ${med(rb).toFixed(1)} ms   after ${med(ra).toFixed(1)} ms   ${(med(rb) / med(ra)).toFixed(2)}x`);
+console.log(
+  `read state (${UNITS} units)   before ${med(rb).toFixed(1)} ms   after ${med(ra).toFixed(1)} ms   ${(med(rb) / med(ra)).toFixed(2)}x`,
+);
 
 for (const e of [before, after]) {
   e.stop();
-  for (const { p, store } of e.peers) { await p.close(); await store.close(); }
+  for (const { p, store } of e.peers) {
+    await p.close();
+    await store.close();
+  }
 }
 await fs.rm(tmp, { recursive: true, force: true });

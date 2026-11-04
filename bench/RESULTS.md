@@ -4,12 +4,12 @@ Measured old and new code interleaved in one process (`node bench/judge-ab.js`,
 `UNITS=1000 node bench/apply-ab.js`), because other builds kept the machine at
 a load of ~46 and separate runs were not comparable.
 
-| Hot path | Before | After | Change |
-|---|---|---|---|
-| `judge()`, 2 sheets agreeing | 3.31 µs | 0.97 µs | 3.4x |
-| `judge()`, 6 sheets, 2 rival claims | 17.86 µs | 5.15 µs | 3.5x |
-| Screens' state read, 1000 units | 50.8 ms | 16.2 ms | 3.1x (grows with units) |
-| Append + apply per sheet | 30.5 ms | 27.3 ms | 1.1x (noise; Autobase signing, hashing and RocksDB flushes dominate, per the CPU profile) |
+| Hot path                            | Before   | After   | Change                                                                                    |
+| ----------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------- |
+| `judge()`, 2 sheets agreeing        | 3.31 µs  | 0.97 µs | 3.4x                                                                                      |
+| `judge()`, 6 sheets, 2 rival claims | 17.86 µs | 5.15 µs | 3.5x                                                                                      |
+| Screens' state read, 1000 units     | 50.8 ms  | 16.2 ms | 3.1x (grows with units)                                                                   |
+| Append + apply per sheet            | 30.5 ms  | 27.3 ms | 1.1x (noise; Autobase signing, hashing and RocksDB flushes dominate, per the CPU profile) |
 
 What changed, per principle:
 
