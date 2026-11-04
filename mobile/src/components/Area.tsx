@@ -37,7 +37,8 @@ const CHECKS: Record<string, string> = {
   turnoutOutlier: 'Turnout far from the rest of its LGA',
   turnoutExtreme: 'Turnout above 95%',
   landslide: 'One party with 95% or more',
-  contested: 'Sheets disagree'
+  contested: 'Sheets disagree',
+  formMismatch: 'Sheets agree on votes but not on other numbers'
 }
 
 export function Area({ level, code }: { level: Level; code: number }) {

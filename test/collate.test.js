@@ -70,6 +70,35 @@ test("independent matching sheets raise a unit's confidence", (t) => {
   t.ok(signed.confidence > three.confidence);
 });
 
+test("a sheet that leaves the optional EC8A numbers blank still agrees", (t) => {
+  const u = unitDetail(
+    collate([
+      citizen("a", "x"),
+      citizen("b", "y"),
+      citizen("c", "z", votes, null),
+    ]),
+    AGEGE,
+  );
+  t.is(u.status, "corroborated");
+  t.is(u.claims.length, 1);
+  t.is(
+    u.form.registered,
+    600,
+    "the form comes from the sheets that filled it in",
+  );
+  t.absent(u.flags.includes("formMismatch"));
+
+  const split = unitDetail(
+    collate([
+      citizen("a", "x"),
+      citizen("b", "y", votes, { ...form, registered: 650 }),
+    ]),
+    AGEGE,
+  );
+  t.is(split.claims.length, 1, "same votes, one claim");
+  t.ok(split.flags.includes("formMismatch"));
+});
+
 test("conflicting sheets are flagged and lower confidence", (t) => {
   const forged = { ...votes, APC: 400 };
   const c = collate([
