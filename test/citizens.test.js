@@ -136,3 +136,27 @@ test("bad sheets are refused at the source and ignored by readers", async (t) =>
   await new Promise((r) => setTimeout(r, 500));
   t.is(a.submissions().length, 0);
 });
+
+test("a restarted peer still knows sources it heard of, with no one online", async (t) => {
+  const a = await citizen(t);
+  const dir = await t.tmp();
+  let store = new Corestore(dir);
+  let b = new Citizens(store, ELECTION);
+  await b.ready();
+  link(t, a, b);
+  await a.submit({ unit: AGEGE, votes, form, photo: b4a.from("photo") });
+  await until(b, () => b.submissions().length === 1);
+  await b.close();
+  await store.close();
+
+  // Same storage, no connections at all
+  store = new Corestore(dir);
+  b = new Citizens(store, ELECTION);
+  await b.ready();
+  t.teardown(async () => {
+    await b.close();
+    await store.close();
+  });
+  t.is(b.submissions().length, 1);
+  t.is(b.submissions()[0].who, b4a.toString(a.key, "hex"));
+});

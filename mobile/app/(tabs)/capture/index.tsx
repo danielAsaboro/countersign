@@ -57,7 +57,11 @@ export default function Capture() {
       : b4a.toString(b4a.from(`sample sheet ${store.me.unit} ${Date.now()}`), 'base64')
     try {
       const photo = uri ? new File(uri).base64Sync() : sample!
-      const pos = await Location.getLastKnownPositionAsync().catch(() => null)
+      // Location is optional: never let it hold up the stamp
+      const pos = await Promise.race([
+        Location.getLastKnownPositionAsync().catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))
+      ])
       const location = pos
         ? {
             lat: pos.coords.latitude,
@@ -157,6 +161,7 @@ export default function Capture() {
             <Button
               label='Use photo'
               icon='checkmark'
+              busy={!capture}
               style={{ flex: 1 }}
               onPress={() => {
                 router.push({

@@ -427,7 +427,8 @@ async function stamp(photo) {
 }
 
 async function printArea(level, text) {
-  const c = collate(await allSubmissions());
+  const subs = await allSubmissions();
+  const c = collate(subs);
   if (level === "unit") {
     const u = unitDetail(c, text);
     if (!u) return console.log("no sheets for", text);
@@ -448,6 +449,19 @@ async function printArea(level, text) {
         `  claim: support ${cl.support} (${cl.parties.join(", ") || "no party"} agents, ${cl.photos} citizen photo(s))`,
       );
     if (u.flags.length) console.log("  checks:", u.flags.join(", "));
+    // Each sheet's capture stamp, as this peer verified it
+    for (const sub of subs.filter((x) => x.unit === u.unit))
+      console.log(
+        `  sheet ${sub.who.slice(0, 12)} ${sub.source}${sub.origin ? " (" + sub.origin + ")" : ""}: stamp ${sub.evidence?.anchor ?? "missing"}` +
+          (sub.evidence?.afterClose === false
+            ? ", before polls closed"
+            : sub.evidence?.afterClose
+              ? ", after polls closed"
+              : "") +
+          (sub.capture?.location
+            ? `, at ${sub.capture.location.lat.toFixed(3)},${sub.capture.location.lon.toFixed(3)}`
+            : ""),
+      );
     return;
   }
   const code = level === "national" ? 0 : codeFor(text, level);
