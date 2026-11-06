@@ -17,8 +17,16 @@ export default function Sent() {
   const {
     votes: raw,
     form: rawForm,
-    photo
-  } = useLocalSearchParams<{ votes: string; form?: string; photo?: string }>()
+    photo,
+    capture: rawCapture,
+    sample
+  } = useLocalSearchParams<{
+    votes: string
+    form?: string
+    photo?: string
+    capture?: string
+    sample?: string
+  }>()
   const votes: Votes = JSON.parse(raw || '{}')
   const store = useStore()
   const unit = unitInfo(store.me.unit)
@@ -33,11 +41,20 @@ export default function Sent() {
   useEffect(() => {
     let base64: string | undefined
     try {
-      if (photo && photo !== 'mock') base64 = new File(photo).base64Sync()
+      // The bytes are read again here; the worklet refuses them if their hash
+      // is not the one taken at the shutter
+      if (sample) base64 = sample
+      else if (photo && photo !== 'mock') base64 = new File(photo).base64Sync()
     } catch {}
     store
       .submit(
-        { unit: unit.unit, votes, form: rawForm ? JSON.parse(rawForm) : null, photo: base64 },
+        {
+          unit: unit.unit,
+          votes,
+          form: rawForm ? JSON.parse(rawForm) : null,
+          photo: base64,
+          capture: rawCapture ? JSON.parse(rawCapture) : null
+        },
         setStep
       )
       .then((r) => {

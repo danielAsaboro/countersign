@@ -9,6 +9,8 @@ import b4a from 'b4a'
 import Countersign from '../lib/countersign.js'
 import { readState } from '../lib/state.js'
 import Citizens from '../lib/citizens.js'
+import { anchorOf, makeCapture } from '../lib/capture.js'
+import { annotate } from '../lib/evidence.js'
 import { collate, rollup, children, unitDetail } from '../lib/collate.js'
 import { Gazetteer, parseUnit, formatUnit } from '../lib/geo.js'
 import nigeria from '../gazetteer/nigeria.json' with { type: 'json' }
@@ -71,12 +73,27 @@ swarm
   .then(() => send({ event: 'announced' }))
 
 const commands = {
-  async submit({ unit, votes, photo }) {
+  // At the shutter: hash the photo and stamp it with the election log as this
+  // iPad holds it now. The screens carry this record to Sign and send, where
+  // the photo is hashed again and refused if it changed in between.
+  async capture({ photo, location }) {
+    return makeCapture(b4a.from(photo, 'base64'), {
+      anchor: await anchorOf(store, app.key),
+      location: location || null
+    })
+  },
+  async submit({ unit, votes, form, photo, capture }) {
     if (!app.base.writable) {
       return { outcome: 'refused', reason: 'This iPad has not been added as an agent yet' }
     }
     const before = (await ownRejections()).length
-    await app.submitSheet({ unit, votes, photo: b4a.from(photo || '', 'base64') })
+    await app.submitSheet({
+      unit,
+      votes,
+      form: form || null,
+      photo: b4a.from(photo || '', 'base64'),
+      capture: capture || null
+    })
     await app.update()
     const after = await ownRejections()
     if (after.length > before) return { outcome: 'refused', reason: after[after.length - 1].reason }
@@ -92,9 +109,15 @@ const commands = {
     return app.describeElection({ name, convener })
   },
   // Anyone can upload, member or not
-  cite({ unit, votes, form, photo }) {
+  cite({ unit, votes, form, photo, capture }) {
     return citizens
-      .submit({ unit, votes, form: form || null, photo: b4a.from(photo || '', 'base64') })
+      .submit({
+        unit,
+        votes,
+        form: form || null,
+        photo: b4a.from(photo || '', 'base64'),
+        capture: capture || null
+      })
       .then(() => ({ outcome: swarm.connections.size ? 'sent' : 'queued' }))
   },
   // One area of the country, collated from every sheet this iPad holds
@@ -145,9 +168,11 @@ async function allSubmissions() {
     party: sh.party,
     photo: sh.photo.hash,
     votes: sh.votes,
-    form: sh.form
+    form: sh.form,
+    capture: sh.capture
   }))
-  return agents.concat(citizens.submissions())
+  // Every stamp checked against this iPad's copy of the election log
+  return annotate(store, app.key, agents.concat(citizens.submissions()), await app.getPolls())
 }
 
 async function ownRejections() {

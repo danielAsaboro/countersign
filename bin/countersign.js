@@ -9,6 +9,8 @@ import b4a from "b4a";
 import Countersign from "../lib/countersign.js";
 import Archive from "../lib/archive.js";
 import Citizens from "../lib/citizens.js";
+import { anchorOf, makeCapture } from "../lib/capture.js";
+import { annotate } from "../lib/evidence.js";
 import { collate, rollup, children, unitDetail } from "../lib/collate.js";
 import { Gazetteer, parseUnit, formatCode, LEVELS } from "../lib/geo.js";
 import { FORM_FIELDS } from "../lib/tally.js";
@@ -20,6 +22,9 @@ const HELP = `
   submit <UNIT> <photo> <PARTY=votes...>    agents only, e.g. submit 24-01-05-012 sheet.jpg APC=120 LP=301
   cite <UNIT> <photo> <PARTY=votes...> [registered=600 accredited=300 valid=290 ...]
                                             anyone: upload a result sheet from your own core
+  irev <UNIT> <screenshot> <PARTY=votes...>  anyone: record INEC's IReV figures for a unit,
+                                            compared with the sheets, never counted
+  close-polls                               convener only: photos stamped before this are flagged
   collate [state|lga|ward|unit <code>]      the country, or one area: totals, coverage,
                                             confidence, checks, and the areas inside it
   units                                     every polling unit and its status
@@ -188,7 +193,13 @@ async function run([cmd, ...args]) {
       const votes = Object.fromEntries(
         pairs.map((p) => p.split("=")).map(([k, v]) => [k, Number(v)]),
       );
-      await app.submitSheet({ unit, votes, photo: await fs.readFile(file) });
+      const photo = await fs.readFile(file);
+      await app.submitSheet({
+        unit,
+        votes,
+        photo,
+        capture: await stamp(photo),
+      });
       await app.update();
       return printUnit(unit);
     }
@@ -200,13 +211,38 @@ async function run([cmd, ...args]) {
         if (FORM_FIELDS.includes(k)) form[k] = Number(v);
         else votes[k] = Number(v);
       }
+      const photo = await fs.readFile(file);
       await citizens.submit({
         unit,
         votes,
         form: Object.keys(form).length ? form : null,
-        photo: await fs.readFile(file),
+        photo,
+        capture: await stamp(photo),
       });
       return printArea("unit", unit);
+    }
+    case "irev": {
+      const [unit, file, ...pairs] = args;
+      const votes = Object.fromEntries(
+        pairs.map((p) => p.split("=")).map(([k, v]) => [k, Number(v)]),
+      );
+      await citizens.submit({
+        unit,
+        votes,
+        photo: await fs.readFile(file),
+        origin: "irev",
+      });
+      return printArea("unit", unit);
+    }
+    case "close-polls": {
+      await app.closePolls();
+      await app.update();
+      const polls = await app.getPolls();
+      return console.log(
+        polls
+          ? `polls closed at length ${polls.length}`
+          : "sent; run `rejected` if it does not show",
+      );
     }
     case "collate": {
       const [level = "national", code = "0"] = args;
@@ -373,8 +409,21 @@ async function allSubmissions() {
     photo: sh.photo.hash,
     votes: sh.votes,
     form: sh.form,
+    capture: sh.capture,
   }));
-  return agents.concat(citizens.submissions());
+  // Check every stamp against this peer's copy of the election log
+  return annotate(
+    store,
+    app.key,
+    agents.concat(citizens.submissions()),
+    await app.getPolls(),
+  );
+}
+
+// A capture record for a photo from disk. The terminal has no camera, so this
+// only stamps it with the election log as it stands now.
+async function stamp(photo) {
+  return makeCapture(photo, { anchor: await anchorOf(store, app.key) });
 }
 
 async function printArea(level, text) {

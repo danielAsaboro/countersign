@@ -28,7 +28,11 @@ const FORM_ROWS = [
 ] as const
 
 export default function Figures() {
-  const { photo } = useLocalSearchParams<{ photo?: string }>()
+  const { photo, capture, sample } = useLocalSearchParams<{
+    photo?: string
+    capture?: string
+    sample?: string
+  }>()
   const store = useStore()
   const unit = unitInfo(store.me.unit)
   const place = useUnitName(store.me.unit)
@@ -55,7 +59,9 @@ export default function Figures() {
       params: {
         votes: JSON.stringify(votes),
         form: JSON.stringify({ ...extra, valid: stated }),
-        photo
+        photo,
+        capture,
+        sample
       }
     })
   }

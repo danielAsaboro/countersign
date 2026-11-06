@@ -63,6 +63,15 @@ export type Form = Partial<
   >
 >
 export type Level = 'national' | 'state' | 'lga' | 'ward' | 'unit'
+export type Location = { lat: number; lon: number; accuracy: number }
+// lib/capture.js: what a photo carries besides its pixels, fixed at the shutter
+export type Capture = {
+  photo: { hash: string; size: number }
+  takenAt: string
+  anchor: { length: number; hash: string } | null
+  location: Location | null
+  attestation: null
+}
 
 const session = new File(Paths.document, 'countersign-session.json')
 const time = (iso: string | null) => (iso ? new Date(iso).toTimeString().slice(0, 5) : '')
@@ -284,7 +293,7 @@ export function useLiveStore() {
     },
 
     async submit(
-      sheet: { unit: string; votes: Votes; form?: Form | null; photo?: string },
+      sheet: { unit: string; votes: Votes; form?: Form | null; photo?: string; capture?: Capture | null },
       onStep: (step: 'signing' | 'sending') => void
     ): Promise<{ outcome: SendOutcome; reason?: string }> {
       onStep('signing')
@@ -296,10 +305,13 @@ export function useLiveStore() {
         unit: sheet.unit,
         votes: sheet.votes,
         form: sheet.form ?? null,
-        photo
+        photo,
+        capture: sheet.capture ?? null
       })
       setTimeout(() => onStep('sending'), 400)
-      return done
+      // A refusal from the worklet (say the photo changed since the shutter)
+      // is an outcome to show, not a crash
+      return done.catch((err: Error) => ({ outcome: 'refused' as const, reason: err.message }))
     },
 
     async addMember(m: Omit<Member, 'added' | 'state'>) {
@@ -309,6 +321,11 @@ export function useLiveStore() {
 
     photo(unit: string, agent: string) {
       return call<string | null>('photo', { unit, agent })
+    },
+
+    // At the shutter: hash + election-log stamp (+ where, if allowed)
+    capture(photo: string, location: Location | null) {
+      return call<Capture>('capture', { photo, location })
     },
 
     // One area of the country, collated on the worklet from every sheet held

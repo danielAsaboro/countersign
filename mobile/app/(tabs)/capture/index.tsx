@@ -1,7 +1,10 @@
+import b4a from 'b4a'
 import { CameraView, useCameraPermissions } from 'expo-camera'
+import { File } from 'expo-file-system'
+import * as Location from 'expo-location'
 import * as Haptics from 'expo-haptics'
 import { Redirect, router } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ResultSheet } from '../../../src/components/ResultSheet'
@@ -19,6 +22,13 @@ export default function Capture() {
   const flash = useRef(new Animated.Value(0)).current
   const [torch, setTorch] = useState(false)
   const [shot, setShot] = useState<string | 'mock' | null>(null)
+  // Fixed at the shutter and carried to Sign and send (lib/capture.js)
+  const [capture, setCapture] = useState<{ record: unknown; sample: string | null } | null>(null)
+
+  // Where photos are taken, if allowed: a soft signal, so a refusal is fine
+  useEffect(() => {
+    Location.requestForegroundPermissionsAsync().catch(() => {})
+  }, [])
   const live = permission?.granted
 
   async function take() {
@@ -29,9 +39,35 @@ export default function Capture() {
       const pic =
         live && camera.current ? await camera.current.takePictureAsync({ quality: 0.6 }) : null
       setShot(pic?.uri ?? 'mock')
+      stampShot(pic?.uri ?? null)
     } catch {
       // No camera (the simulator) or a failed capture: fall back to the sample sheet
       setShot('mock')
+      stampShot(null)
+    }
+  }
+
+  // Hash the photo the moment it exists, from the camera's own file. With no
+  // camera (the simulator) a fixed stand-in is used, and that same stand-in is
+  // what gets signed.
+  async function stampShot(uri: string | null) {
+    setCapture(null)
+    const sample = uri
+      ? null
+      : b4a.toString(b4a.from(`sample sheet ${store.me.unit} ${Date.now()}`), 'base64')
+    try {
+      const photo = uri ? new File(uri).base64Sync() : sample!
+      const pos = await Location.getLastKnownPositionAsync().catch(() => null)
+      const location = pos
+        ? {
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            accuracy: pos.coords.accuracy ?? 0
+          }
+        : null
+      setCapture({ record: await store.capture(photo, location), sample })
+    } catch {
+      setCapture({ record: null, sample })
     }
   }
 
@@ -123,7 +159,14 @@ export default function Capture() {
               icon='checkmark'
               style={{ flex: 1 }}
               onPress={() => {
-                router.push({ pathname: '/capture/figures', params: { photo: shot } })
+                router.push({
+                  pathname: '/capture/figures',
+                  params: {
+                    photo: shot,
+                    capture: JSON.stringify(capture?.record ?? null),
+                    sample: capture?.sample ?? undefined
+                  }
+                })
                 setTimeout(() => setShot(null), 400)
               }}
             />

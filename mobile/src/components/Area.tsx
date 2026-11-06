@@ -38,7 +38,12 @@ const CHECKS: Record<string, string> = {
   turnoutExtreme: 'Turnout above 95%',
   landslide: 'One party with 95% or more',
   contested: 'Sheets disagree',
-  formMismatch: 'Sheets agree on votes but not on other numbers'
+  formMismatch: 'Sheets agree on votes but not on other numbers',
+  badStamp: 'A photo’s time stamp was made up',
+  beforeClose: 'A photo was taken before the polls closed',
+  photoReused: 'The same photo was sent for another unit',
+  locationSpread: 'Sheets for one unit taken over 2 km apart',
+  irevMismatch: 'Figures differ from INEC’s IReV upload'
 }
 
 export function Area({ level, code }: { level: Level; code: number }) {

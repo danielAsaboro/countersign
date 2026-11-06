@@ -19,8 +19,7 @@
       "bundleIdentifier": "com.danielasaboro.countersign",
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Connects directly to other countersign peers on this network.",
-        "NSCameraUsageDescription": "Photographs polling-unit result sheets.",
-        "NSPhotoLibraryUsageDescription": "Picks a photo of a result sheet."
+        "NSCameraUsageDescription": "Photographs polling-unit result sheets."
       }
     },
     "plugins": [
@@ -39,7 +38,13 @@
           "cameraPermission": "Photographs polling-unit result sheets."
         }
       ],
-      "./plugins/with-pod-deployment-target"
+      "./plugins/with-pod-deployment-target",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "countersign records where each result sheet photo was taken, so sheets for one polling unit taken far apart can be flagged."
+        }
+      ]
     ],
     "scheme": "countersign",
     "experiments": {

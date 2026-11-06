@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Settings } from 'react-native'
-import { useLiveStore, type Form, type Level } from './live'
+import { useLiveStore, type Capture, type Form, type Level, type Location } from './live'
 import { collate, rollup, children, unitDetail } from '../../lib/collate.js'
 import { parseUnit, formatUnit } from '../../lib/geo.js'
 import {
@@ -101,6 +101,10 @@ function useMockStore() {
 
       chooseUnit(_unit: string) {},
 
+      async capture(_photo: string, _location: Location | null): Promise<Capture | null> {
+        return null
+      },
+
       citizens: 0,
 
       async startElection(_name: string, _convener: string) {
@@ -112,7 +116,7 @@ function useMockStore() {
       },
 
       async submit(
-        sheet: { unit: string; votes: Votes; form?: Form | null; photo?: string },
+        sheet: { unit: string; votes: Votes; form?: Form | null; photo?: string; capture?: Capture | null },
         onStep: (step: 'signing' | 'sending') => void
       ): Promise<{ outcome: SendOutcome; reason?: string }> {
         onStep('signing')
