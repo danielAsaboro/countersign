@@ -452,7 +452,7 @@ async function printArea(level, text) {
     // Each sheet's capture stamp, as this peer verified it
     for (const sub of subs.filter((x) => x.unit === u.unit))
       console.log(
-        `  sheet ${sub.who.slice(0, 12)} ${sub.source}${sub.origin ? " (" + sub.origin + ")" : ""}: stamp ${sub.evidence?.anchor ?? "missing"}` +
+        `  sheet ${sub.who.slice(0, 12)} ${sub.source}${sub.origin ? " (" + sub.origin + ")" : ""}: stamp ${sub.evidence?.anchor ?? "missing"}${!sub.capture ? " (no capture record)" : !sub.capture.anchor ? " (record has no stamp)" : ""}` +
           (sub.evidence?.afterClose === false
             ? ", before polls closed"
             : sub.evidence?.afterClose

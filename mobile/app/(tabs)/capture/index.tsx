@@ -70,7 +70,9 @@ export default function Capture() {
           }
         : null
       setCapture({ record: await store.capture(photo, location), sample })
-    } catch {
+    } catch (err) {
+      // Sent without a stamp; peers will show it as unstamped
+      console.warn('countersign: could not stamp the photo:', (err as Error)?.message)
       setCapture({ record: null, sample })
     }
   }
