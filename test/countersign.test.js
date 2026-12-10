@@ -208,6 +208,10 @@ test("a read-only observer with just the key sees the same totals", async (t) =>
   await settle(all);
 
   t.absent(observer.base.writable);
+  t.ok(
+    observer.base.view.extension,
+    "the view has the Hyperbee extension, so a cold read asks a peer which blocks to fetch",
+  );
   t.alike(await observer.getTotals(), votes);
 });
 
