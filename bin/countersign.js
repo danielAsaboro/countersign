@@ -14,7 +14,7 @@ import { annotate } from "../lib/evidence.js";
 import { collate, rollup, children, unitDetail } from "../lib/collate.js";
 import { Gazetteer, parseUnit, formatCode, LEVELS } from "../lib/geo.js";
 import { FORM_FIELDS } from "../lib/tally.js";
-import { swarmKeyPair } from "../lib/network.js";
+import { swarmKeyPair, relayKeys } from "../lib/network.js";
 
 const HELP = `
   add-desk <writerKey> <PARTY> <name...>    convener only
@@ -37,6 +37,7 @@ const HELP = `
   peers                                     connections, this peer's DHT key and NAT
   archive                                   publish the evidence archive now and print its key
   (--read-archive <key> opens someone's archive read-only: results, unit, photo)
+  (--relay <key[,key]> blind-relay keys, used when this NAT is random or a punch fails)
   quit
 `;
 
@@ -47,6 +48,7 @@ const { values } = parseArgs({
     watch: { type: "boolean", default: false },
     archive: { type: "boolean", default: false },
     "read-archive": { type: "string" },
+    relay: { type: "string" },
   },
 });
 
@@ -57,7 +59,8 @@ const store = new Corestore(values.storage);
 // restarts and no log can ever share it
 const keyPair = await swarmKeyPair(store);
 const dht = new HyperDHT();
-const swarm = new Hyperswarm({ dht, keyPair });
+const relayThrough = relayKeys(values.relay);
+const swarm = new Hyperswarm({ dht, keyPair, relayThrough });
 
 if (values["read-archive"]) await readArchive(values["read-archive"]);
 
@@ -327,6 +330,7 @@ function printPeers() {
       ? "firewalled, random NAT ports (holepunching needs the other side open, or a relay)"
       : "firewalled, consistent NAT (holepunchable)"
     : "reachable directly";
+  if (relayThrough) console.log("relays   ", relayThrough.length, "configured");
   console.log("dht key  ", b4a.toString(swarm.keyPair.publicKey, "hex"));
   console.log(
     "address  ",

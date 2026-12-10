@@ -98,6 +98,18 @@ node bin/countersign.js --storage ./data/press --join <election key> --watch
 
 `rejected` lists any write the rules refused, with the reason.
 
+### Phones behind random NATs: use a relay
+
+A phone on mobile data is often behind a NAT that picks a random port for every connection. HyperDHT can only run one punch to such a device at a time, at least twenty seconds apart, so a coordinator collecting sheets from many of them would queue them one by one, and most would wait or fail.
+
+Run a blind relay somewhere with an open port (`npx blind-relay`, from `blind-relay-service`; it prints its public key) and pass its key to every peer:
+
+```bash
+npm start -- --storage ./data/convener --relay <relay public key>
+```
+
+Several relays can be given, comma separated. Hyperswarm only uses them when this device's own NAT is random, or after a punch fails with one of the errors that call for a relay; otherwise peers still connect directly. The relay forwards sealed packets it cannot read. The iPad app does not take a relay yet.
+
 ## Anyone can upload; the country collates itself
 
 Party agents are the strong signal, but they cannot be everywhere. So anyone

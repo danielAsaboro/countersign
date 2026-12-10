@@ -1,7 +1,7 @@
 import test from "brittle";
 import Corestore from "corestore";
 import b4a from "b4a";
-import { swarmKeyPair } from "../lib/network.js";
+import { swarmKeyPair, relayKeys } from "../lib/network.js";
 
 test("the network identity is stable and kept apart from named logs", async (t) => {
   const dir = await t.tmp();
@@ -20,4 +20,12 @@ test("the network identity is stable and kept apart from named logs", async (t) 
   const again = await swarmKeyPair(store);
   t.ok(b4a.equals(again.publicKey, first.publicKey), "same key after a restart");
   await store.close();
+});
+
+test("--relay turns relay keys into Hyperswarm's relayThrough", (t) => {
+  const a = "a".repeat(64);
+  const b = "b".repeat(64);
+  t.is(relayKeys(undefined), null, "no flag, no relay");
+  t.alike(relayKeys(`${a}, ${b}`), [b4a.from(a, "hex"), b4a.from(b, "hex")]);
+  t.exception(() => relayKeys("not-a-key"), /64 hex characters/);
 });
