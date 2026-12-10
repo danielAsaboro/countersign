@@ -4,9 +4,38 @@ A tamper-evident election tally on the Holepunch stack. Party agents photograph 
 
 ```bash
 npm install
-npm test        # 12 tests: the counting rules, then real multi-peer elections
+npm test        # 31 tests: the counting rules, then real multi-peer elections
 npm run demo    # one simulated election with ten peers, printed step by step
 ```
+
+## What this demonstrates
+
+**The problem.** Nigerian results are collated by hand from Form EC8A sheets, and a sheet can change between the polling unit and the collation centre. IReV publishes photos, but nothing ties a photo to what the rival parties' agents saw. Here each agent's sheet is a signed block in their own log, and a unit only counts when agents from two rival parties post the same numbers. A journalist with nothing but the election key computes the same totals as the convener.
+
+**How it uses the stack.**
+
+- **Autobase** merges every agent's writer core into one order. `apply()` runs the counting rules on every peer, so nobody's server decides the result.
+- **Hyperbee** is the view: sheets, units, totals. The Hyperbee extension is on, so a fresh phone reads cold in two or three round trips.
+- **Hyperblobs** hold each agent's sheet photos in their own core; anyone can fetch one and check it against the hash in the signed sheet.
+- **Hyperdrive** is the public evidence archive anyone can host and read.
+- **Corestore** keeps one store per device, the archive on its own namespace, and the network identity on a namespace reserved for it.
+- **Hyperswarm and HyperDHT** find peers on the election topic, report the NAT type, and take blind relays with `--relay` for phones behind random NATs.
+
+**Runs on** macOS and Linux as a CLI (Node), and on iPad as an Expo app with the same `lib/` in a Bare worklet.
+
+**Tests.** 31 tests, 139 asserts, all passing: the counting rules, then real multi-peer elections with Autobase.
+
+```bash
+npm install
+npm test
+npm run demo
+```
+
+**Lessons applied** from my Holepunch video scripts:
+
+- [`bb32710`](https://github.com/danielAsaboro/countersign/commit/bb32710d4be9615ee859c062e396aa4dc5912080) Open the view with the Hyperbee extension on (Hyperbee script, 44:45)
+- [`7217c6c`](https://github.com/danielAsaboro/countersign/commit/7217c6c80d1152ec39b48e73f8261935e81129f4) Derive the network identity on a namespace of its own (Corestore script, 12:59). Installs from before this get a new DHT key.
+- [`3248791`](https://github.com/danielAsaboro/countersign/commit/3248791823d19544e946623e2fd83d5af684c098) Take blind relays with `--relay` (HyperDHT script, 37:03)
 
 ## The idea in one picture
 
