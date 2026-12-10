@@ -13,6 +13,7 @@ import { anchorOf, makeCapture } from '../lib/capture.js'
 import { annotate } from '../lib/evidence.js'
 import { collate, rollup, children, unitDetail } from '../lib/collate.js'
 import { Gazetteer, parseUnit, formatUnit } from '../lib/geo.js'
+import { swarmKeyPair } from '../lib/network.js'
 import nigeria from '../gazetteer/nigeria.json' with { type: 'json' }
 
 const { IPC } = BareKit
@@ -49,10 +50,12 @@ await citizens.ready()
 citizens.on('update', sendState)
 const gazetteer = new Gazetteer(nigeria)
 
-// A stable network identity from this Corestore, so the iPad keeps its DHT key
-// across launches, and one DHT node the screens can ask about NAT
+// A stable network identity from this Corestore, on a namespace of its own,
+// so the iPad keeps its DHT key across launches, and one DHT node the screens
+// can ask about NAT
+const keyPair = await swarmKeyPair(store)
 const dht = new HyperDHT()
-const swarm = new Hyperswarm({ dht, keyPair: await store.createKeyPair('countersign-swarm') })
+const swarm = new Hyperswarm({ dht, keyPair })
 swarm.on('connection', (conn) => {
   app.replicate(conn)
   citizens.attach(conn)

@@ -14,6 +14,7 @@ import { annotate } from "../lib/evidence.js";
 import { collate, rollup, children, unitDetail } from "../lib/collate.js";
 import { Gazetteer, parseUnit, formatCode, LEVELS } from "../lib/geo.js";
 import { FORM_FIELDS } from "../lib/tally.js";
+import { swarmKeyPair } from "../lib/network.js";
 
 const HELP = `
   add-desk <writerKey> <PARTY> <name...>    convener only
@@ -51,13 +52,12 @@ const { values } = parseArgs({
 
 const store = new Corestore(values.storage);
 
-// One DHT node, and a swarm identity derived from this Corestore's primary key,
-// so the peer keeps the same network key across restarts
+// One DHT node, and a swarm identity derived from this Corestore's primary key
+// on a namespace of its own, so the peer keeps the same network key across
+// restarts and no log can ever share it
+const keyPair = await swarmKeyPair(store);
 const dht = new HyperDHT();
-const swarm = new Hyperswarm({
-  dht,
-  keyPair: await store.createKeyPair("countersign-swarm"),
-});
+const swarm = new Hyperswarm({ dht, keyPair });
 
 if (values["read-archive"]) await readArchive(values["read-archive"]);
 
