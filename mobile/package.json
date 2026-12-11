@@ -9,11 +9,13 @@
     "link:ios": "bare-link --preset ios --out node_modules/react-native-bare-kit/ios/addons worklet.mjs",
     "prebuild": "npm run bundle && npm run link:ios && expo prebuild -p ios",
     "ios": "npm run bundle && npm run link:ios && expo run:ios",
-    "device": "sh scripts/build-ios.sh"
+    "device": "sh scripts/build-ios.sh",
+    "test": "vitest run --dir test"
   },
   "author": "Daniel Asaboro",
   "license": "Apache-2.0",
   "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
     "b4a": "^1.6.7",
     "babel-preset-expo": "~55.0.8",
     "expo": "~55.0.32",
@@ -39,7 +41,8 @@
     "react-native-qrcode-svg": "^6.3.50",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.23.0",
-    "react-native-svg": "15.15.3"
+    "react-native-svg": "15.15.3",
+    "react-redux": "^9.3.1"
   },
   "devDependencies": {
     "@types/react": "~19.2.10",
@@ -47,6 +50,7 @@
     "bare-pack": "^3.0.2",
     "prettier": "^3.3.3",
     "prettier-config-holepunch": "^2.0.0",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "vitest": "^5.1.2"
   }
 }

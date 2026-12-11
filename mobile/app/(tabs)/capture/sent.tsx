@@ -8,10 +8,9 @@ import { Button, Icon } from '../../../src/components/ui'
 import { unitInfo, type Votes } from '../../../src/mock'
 import { useUnitName } from '../../../src/useUnitName'
 import { parseUnit } from '../../../../lib/geo.js'
-import { useStore, type SendOutcome } from '../../../src/store'
+import { useAppSelector, useStore, type SendOutcome } from '../../../src/store'
+import { selectSendStep } from '../../../src/state/selectors'
 import { c, space, type } from '../../../src/theme'
-
-type Step = 'signing' | 'sending'
 
 export default function Sent() {
   const {
@@ -35,7 +34,7 @@ export default function Sent() {
   const citizen = store.role !== 'agent'
   // How many independent sheets now agree with this one, once it is collated
   const [agree, setAgree] = useState<number | null>(null)
-  const [step, setStep] = useState<Step>('signing')
+  const step = useAppSelector(selectSendStep)
   const [result, setResult] = useState<{ outcome: SendOutcome; reason?: string } | null>(null)
 
   useEffect(() => {
@@ -47,16 +46,13 @@ export default function Sent() {
       else if (photo && photo !== 'mock') base64 = new File(photo).base64Sync()
     } catch {}
     store
-      .submit(
-        {
-          unit: unit.unit,
-          votes,
-          form: rawForm ? JSON.parse(rawForm) : null,
-          photo: base64,
-          capture: rawCapture ? JSON.parse(rawCapture) : null
-        },
-        setStep
-      )
+      .submit({
+        unit: unit.unit,
+        votes,
+        form: rawForm ? JSON.parse(rawForm) : null,
+        photo: base64,
+        capture: rawCapture ? JSON.parse(rawCapture) : null
+      })
       .then((r) => {
         Haptics.notificationAsync(
           r.outcome === 'refused'
@@ -96,7 +92,7 @@ export default function Sent() {
           tilt={-1}
         />
         <View style={s.steps}>
-          <StepRow label='Signing with your key' state={step === 'signing' ? 'busy' : 'done'} />
+          <StepRow label='Signing with your key' state={step === 'sending' ? 'done' : 'busy'} />
           <StepRow
             label={`Sending to ${store.peers} peers`}
             state={step === 'sending' ? 'busy' : 'todo'}

@@ -3,12 +3,14 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Button, Card, Icon, Mark } from '../../src/components/ui'
-import { useStore, type JoinState } from '../../src/store'
+import { useAppSelector, useStore, type JoinState } from '../../src/store'
+import { selectMemberCounts } from '../../src/state/selectors'
 import { c, radius, space, type } from '../../src/theme'
 
 export default function Join() {
   const { as, key: scanned } = useLocalSearchParams<{ as?: string; key?: string }>()
   const store = useStore()
+  const counts = useAppSelector(selectMemberCounts)
   const [key, setKey] = useState('')
   const [state, setState] = useState<JoinState>('idle')
   const observer = as === 'observer'
@@ -127,14 +129,8 @@ export default function Join() {
             </Text>
             <View style={s.facts}>
               <Fact value={String(store.units.length)} label='units reporting' />
-              <Fact
-                value={String(store.members.filter((m) => m.role === 'desk').length)}
-                label='party desks'
-              />
-              <Fact
-                value={String(store.members.filter((m) => m.role === 'agent').length)}
-                label='agents'
-              />
+              <Fact value={String(counts.desks)} label='party desks' />
+              <Fact value={String(counts.agents)} label='agents' />
             </View>
           </Card>
           <Button label={observer ? 'Start watching' : 'Continue'} onPress={next} />

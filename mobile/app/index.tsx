@@ -1,9 +1,10 @@
 import { Redirect } from 'expo-router'
 import { Settings } from 'react-native'
-import { useStore } from '../src/store'
+import { useAppSelector } from '../src/store'
+import { selectOnboarded } from '../src/state/selectors'
 
 export default function Index() {
-  const { onboarded } = useStore()
+  const onboarded = useAppSelector(selectOnboarded)
   // Design review: `xcrun simctl launch <device> com.danielasaboro.countersign -demo "to=/results&feed=empty"`
   const demo = Settings.get('demo')
   // Open straight into joining an election: `-join <election key>`, with

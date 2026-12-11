@@ -10,7 +10,7 @@ import {
   View
 } from 'react-native'
 import { formatCode } from '../../../lib/geo.js'
-import type { Level } from '../live'
+import type { Level } from '../store'
 import type { Party } from '../mock'
 import { useStore } from '../store'
 import { c, radius, space, type } from '../theme'

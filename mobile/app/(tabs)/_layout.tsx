@@ -1,10 +1,11 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { useColorScheme } from 'react-native'
-import { useStore } from '../../src/store'
+import { useAppSelector } from '../../src/store'
+import { selectRole } from '../../src/state/selectors'
 import { c } from '../../src/theme'
 
 export default function Tabs() {
-  const { role } = useStore()
+  const role = useAppSelector(selectRole)
   const scheme = useColorScheme()
   const agent = role === 'agent'
   // Anyone not registering members can upload a sheet
