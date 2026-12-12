@@ -1,0 +1,22 @@
+# Proves: the results tab shows corroborated totals, filters units by status,
+# and opens a polling unit's sheets (demo peer, launched with -demo)
+appId: com.danielasaboro.countersign
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+    arguments:
+      demo: to=/results
+- extendedWaitUntil:
+    visible: Corroborated votes
+    timeout: 60000
+- assertVisible: Polling units
+- tapOn: Disputed, \d+
+# Only a filtered list offers Show all
+- assertVisible: Show all
+- tapOn: Show all
+- assertVisible: Polling units
+# The row reads as one button: place, code and status
+- tapOn: Agege Primary School I.*
+- assertVisible: Sheets

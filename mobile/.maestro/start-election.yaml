@@ -1,0 +1,25 @@
+# Proves: an observer group starts an election, gets the code party desks scan,
+# and lands on its members list (demo peer, launched with -demo)
+appId: com.danielasaboro.countersign
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+    arguments:
+      demo: to=/onboarding/start
+- extendedWaitUntil:
+    visible: Create election
+    timeout: 60000
+- tapOn: Election, e.g. Lagos governorship
+- inputText: Lagos governorship
+- tapOn: Your observer group
+- inputText: Yiaga Africa
+- hideKeyboard
+- tapOn: Create election
+- extendedWaitUntil:
+    visible: .*Party desks scan this code.*
+    timeout: 60000
+- tapOn: Open countersign
+- assertNotVisible: Create election
+- assertVisible: Members

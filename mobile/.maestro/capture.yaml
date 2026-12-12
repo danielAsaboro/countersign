@@ -1,0 +1,48 @@
+# Proves: an agent photographs a result sheet, the figures must add up before
+# Sign and send is allowed, and the signed sheet is sent (demo peer, no camera)
+appId: com.danielasaboro.countersign
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+    arguments:
+      demo: to=/capture&role=agent
+- extendedWaitUntil:
+    visible: Take photo
+    timeout: 60000
+- tapOn: Take photo
+- extendedWaitUntil:
+    visible:
+      text: Use photo
+      enabled: true
+    timeout: 30000
+- tapOn: Use photo
+- extendedWaitUntil:
+    visible: APC votes
+    timeout: 30000
+- tapOn: APC votes
+# Let the keyboard come up, or the first digit is lost
+- waitForAnimationToEnd
+- inputText: "120"
+- tapOn: LP votes
+- inputText: "301"
+- tapOn: PDP votes
+- inputText: "98"
+- tapOn: NNPP votes
+- inputText: "14"
+- tapOn: Total valid votes
+- inputText: "530"
+- extendedWaitUntil:
+    visible: Adds up to 533, the sheet says 530
+    timeout: 30000
+- eraseText: 3
+- inputText: "533"
+- extendedWaitUntil:
+    visible: Adds up to 533, same as the sheet
+    timeout: 30000
+- hideKeyboard
+- tapOn: Sign and send
+- extendedWaitUntil:
+    visible: Signed and sent|Countersigned
+    timeout: 60000

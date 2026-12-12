@@ -12,7 +12,8 @@
     "device": "sh scripts/build-ios.sh",
     "test": "npm run test:state && npm run test:screens",
     "test:state": "vitest run --dir test --exclude \"**/screens/**\"",
-    "test:screens": "jest"
+    "test:screens": "jest",
+    "e2e:ios": "maestro test .maestro"
   },
   "author": "Daniel Asaboro",
   "license": "Apache-2.0",

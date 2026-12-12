@@ -1,0 +1,20 @@
+# Proves: a first launch walks the welcome pages to the choice of role, and a
+# malformed election key is refused at once, before any peer is asked
+appId: com.danielasaboro.countersign
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- assertVisible: Every result sheet, signed
+- tapOn: Continue
+- assertVisible: A unit counts when rivals agree
+- tapOn: Continue
+- assertVisible: Totals nobody can quietly change
+- tapOn: Get started
+- assertVisible: How will you take part
+- tapOn: Join as an agent or desk
+- tapOn: Election key
+- inputText: not-a-key
+- tapOn: Look up
+- assertVisible: .*No peer answered for this key.*
