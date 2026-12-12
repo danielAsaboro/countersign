@@ -252,15 +252,30 @@ describe('members', () => {
     expect(state().members).toEqual([])
   })
 
-  it('a refused re-add hides that member until the next sync, as under Redux', async () => {
+  it('a refused re-add puts the existing member back at once, where they were', async () => {
     const { connect } = setup({ addMember: vi.fn(async () => Promise.reject(new Error('no'))) })
     connect()
-    const rival = state().members[1]
+    const before = state().members
+    const rival = before[1]
     await expect(addMember({ ...member, key: rival.key })).rejects.toThrow()
-    // The optimistic row replaced it and is gone; the next sync brings it back
-    expect(state().members.find((m) => m.key === rival.key)).toBeUndefined()
+    // Under Redux the optimistic row replaced them and they stayed hidden until the next sync
+    expect(state().members).toEqual(before)
+    expect(state().members[1]).toBe(rival)
+  })
+
+  it('a refusal after a sync has replaced the adding row changes nothing', async () => {
+    let refuse!: (e: Error) => void
+    const { connect } = setup({
+      addMember: vi.fn(() => new Promise<void>((_, r) => (refuse = r)))
+    })
     connect()
-    expect(state().members.find((m) => m.key === rival.key)?.state).toBe('active')
+    const rival = state().members[1]
+    const adding = addMember({ ...member, key: rival.key })
+    connect()
+    const synced = state().members
+    refuse(new Error('no'))
+    await expect(adding).rejects.toThrow()
+    expect(state().members).toBe(synced)
   })
 })
 

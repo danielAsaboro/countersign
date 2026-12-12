@@ -1,8 +1,9 @@
 import { shallow } from 'zustand/shallow'
-import type { Sheet } from '../mock'
+import type { Member, Sheet } from '../mock'
 import { electionStore, initialElection, type NetworkState } from './election'
 import { sendStore } from './send'
 import { sessionStore, type SessionState } from './session'
+import { shareList } from './share'
 import type {
   Feed,
   JoinState,
@@ -69,13 +70,14 @@ export function peerSynced(snap: Snapshot) {
       election: keep(s.election, { ...snap.election, key: s.election.key }),
       identity: keep(s.identity, { ...s.identity, ...snap.me }),
       network: keep(s.network, withStatus({ ...s.network, peers: snap.peers })),
-      feed: {
+      // Lists keep each unchanged record, and the list itself when none changed
+      feed: keep(s.feed, {
         status: s.feed.status === 'loading' ? 'live' : s.feed.status,
-        units: snap.units,
+        units: shareList(s.feed.units, snap.units, (u) => u.unit),
         citizens: snap.citizens
-      },
-      members: snap.members,
-      mine: snap.mine
+      }),
+      members: shareList(s.members, snap.members, (m) => m.key),
+      mine: shareList(s.mine, snap.mine, (x) => x.id)
     }),
     false,
     'peer/synced'
@@ -223,9 +225,18 @@ export function memberAdded(key: string) {
   )
 }
 
-export function memberRefused(key: string) {
+// Takes the 'adding' row away. A member who was already there before the
+// re-add is put back as they were, where they were.
+export function memberRefused(key: string, previous: { row: Member; at: number } | null) {
   electionStore.setState(
-    (s) => ({ members: s.members.filter((m) => !(m.key === key && m.state === 'adding')) }),
+    (s) => {
+      const i = s.members.findIndex((m) => m.key === key && m.state === 'adding')
+      // A sync has replaced the row already
+      if (i === -1) return s
+      const members = s.members.filter((_, j) => j !== i)
+      if (previous) members.splice(Math.min(previous.at, members.length), 0, previous.row)
+      return { members }
+    },
     false,
     'members/refused'
   )

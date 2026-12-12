@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system'
 import { Worklet } from 'react-native-bare-kit'
 import b4a from 'b4a'
 import bundle from '../bundle/worklet.bundle.mjs'
+import { createCalls } from './calls'
 import { fromLive, type LiveState } from './state/fromLive'
 import type { Peer, PeerHost } from './state/peer'
 import type { Capture, SendOutcome } from './state/types'
@@ -14,14 +15,13 @@ const session = new File(Paths.document, 'countersign-session.json')
 export function createLivePeer(): Peer {
   let host: PeerHost
   let worklet: Worklet | null = null
-  const calls = new Map<number, (msg: any) => void>()
-  let nextId = 0
+  const calls = createCalls()
   let waiters: ((s: LiveState) => void)[] = []
   let latest: LiveState | null = null
   let writerKey = ''
 
   function start(join: string | null) {
-    worklet?.terminate()
+    stop('Peer restarted')
     latest = null
     writerKey = ''
     host.peerReset()
@@ -43,26 +43,29 @@ export function createLivePeer(): Peer {
           latest = msg.state
           host.peerSynced(fromLive(msg.state, writerKey))
           for (const fn of waiters.splice(0)) fn(msg.state)
-        } else calls.get(msg.id)?.(msg)
+        } else calls.settle(msg)
       }
+    })
+    // The worklet exited on its own (a crash, or the OS ended it)
+    w.IPC.on('error', () => {}) // close follows
+    w.IPC.on('close', () => {
+      if (worklet !== w) return
+      worklet = null
+      calls.rejectAll('Peer stopped')
     })
     worklet = w
   }
 
-  function stop() {
-    worklet?.terminate()
+  function stop(reason = 'Peer stopped') {
+    const w = worklet
     worklet = null
+    calls.rejectAll(reason)
+    w?.terminate()
   }
 
   function call<T = any>(cmd: string, args: object = {}): Promise<T> {
-    const id = ++nextId
-    return new Promise((resolve, reject) => {
-      calls.set(id, (msg) => {
-        calls.delete(id)
-        msg.ok ? resolve(msg.result) : reject(new Error(msg.error))
-      })
-      worklet?.IPC.write(b4a.from(JSON.stringify({ id, cmd, args }) + '\n'))
-    })
+    const w = worklet
+    return calls.open<T>(w && ((line) => w.IPC.write(b4a.from(line))), cmd, args)
   }
 
   // Resolves with the first state that passes `test`, or null after `ms`
@@ -99,10 +102,10 @@ export function createLivePeer(): Peer {
       } catch {}
     },
 
-    stop,
+    stop: () => stop(),
 
     restart() {
-      stop()
+      stop('Peer restarted')
       waiters = []
       latest = null
       writerKey = ''

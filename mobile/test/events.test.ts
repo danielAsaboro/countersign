@@ -147,6 +147,42 @@ describe('peer events', () => {
     expect(state().network).not.toBe(before.network)
     expect(state().network.peers).toBe(4)
   })
+  it('a sync that changes nothing keeps the units, members and sheets lists', () => {
+    synced()
+    const before = state()
+    synced()
+    const after = state()
+    expect(after.feed).toBe(before.feed)
+    expect(after.feed.units).toBe(before.feed.units)
+    expect(after.members).toBe(before.members)
+    expect(after.mine).toBe(before.mine)
+  })
+
+  it('a sync that changes one record keeps every other record', () => {
+    synced()
+    const before = state()
+    const [first, second] = liveState().units
+    synced({ units: [{ ...first, votes: { APC: 121, LP: 301 } }, second] })
+    const after = state()
+    expect(after.feed.units).not.toBe(before.feed.units)
+    expect(after.feed.units[0]).not.toBe(before.feed.units[0])
+    expect(after.feed.units[0].votes).toEqual({ APC: 121, LP: 301 })
+    // The changed unit's untouched parts are shared too
+    expect(after.feed.units[0].sheets).toBe(before.feed.units[0].sheets)
+    expect(after.feed.units[1]).toBe(before.feed.units[1])
+    expect(after.members).toBe(before.members)
+  })
+
+  it('records are matched by key, so one added at the top keeps the rest', () => {
+    synced()
+    const before = state().members
+    const added = { key: 'c'.repeat(64), name: 'Chidi', party: 'PDP', role: 'desk', unit: null }
+    synced({ members: [added, ...liveState().members] })
+    const after = state().members
+    expect(after).toHaveLength(3)
+    expect(after[1]).toBe(before[0])
+    expect(after[2]).toBe(before[1])
+  })
 })
 
 describe('selectors', () => {

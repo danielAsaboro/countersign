@@ -136,14 +136,17 @@ export async function submitSheet(draft: Draft) {
 }
 
 // Shows the member at once, stamped with the time it was asked for; takes the
-// row away again if the peer refuses
+// row away again if the peer refuses, putting back the member it replaced
 export async function addMember(member: NewMember) {
   const p = current()
+  const members = electionStore.getState().members
+  const at = members.findIndex((m) => m.key === member.key)
+  const previous = at === -1 ? null : { row: members[at], at }
   memberAdding(member, clock())
   try {
     await p.addMember(member)
   } catch (err) {
-    memberRefused(member.key)
+    memberRefused(member.key, previous)
     throw err
   }
   memberAdded(member.key)
