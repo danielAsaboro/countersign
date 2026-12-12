@@ -12,7 +12,7 @@ import {
 import { formatCode } from '../../../lib/geo.js'
 import type { Level } from '../store'
 import type { Party } from '../mock'
-import { useStore } from '../store'
+import { fetchArea, useCitizens, useUnits } from '../store'
 import { c, radius, space, type } from '../theme'
 import { TallyBar } from './Tally'
 import { Card, Empty, Icon } from './ui'
@@ -47,20 +47,20 @@ const CHECKS: Record<string, string> = {
 }
 
 export function Area({ level, code }: { level: Level; code: number }) {
-  const store = useStore()
+  const units = useUnits()
+  const citizens = useCitizens()
   const [data, setData] = useState<any>(null)
 
   // Recollate whenever new sheets arrive from either agents or citizens
   useEffect(() => {
     let live = true
-    store
-      .area(level, code)
+    fetchArea(level, code)
       .then((d) => live && setData(d))
       .catch(() => {})
     return () => {
       live = false
     }
-  }, [level, code, store.units, store.citizens])
+  }, [level, code, units, citizens])
 
   const title =
     level === 'unit'

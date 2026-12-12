@@ -13,19 +13,22 @@ import { SealRow } from '../../../src/components/Seal'
 import { NetworkPill, OfflineNote, TallyBar } from '../../../src/components/Tally'
 import { Card, Empty, Icon, StatusLabel } from '../../../src/components/ui'
 import { totals, type Status, type Unit } from '../../../src/mock'
-import { useStore } from '../../../src/store'
+import { useElection, useFeed, useNetwork, usePeers, useUnits } from '../../../src/store'
 import { c, radius, space, statusColor, type } from '../../../src/theme'
 
 type Filter = 'all' | Status
 
 export default function Results() {
-  const store = useStore()
+  const list = useUnits()
+  const feed = useFeed()
+  const peers = usePeers()
+  const network = useNetwork()
+  const election = useElection()
   const { width } = useWindowDimensions()
   const wide = width >= 900
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
 
-  const list = store.units
   const t = useMemo(() => totals(list), [list])
   const counts = useMemo(() => {
     const n = { corroborated: 0, disputed: 0, pending: 0 }
@@ -51,15 +54,13 @@ export default function Results() {
     />
   )
 
-  if (store.feed === 'loading') {
+  if (feed === 'loading') {
     return (
       <ScrollView contentInsetAdjustmentBehavior='automatic' contentContainerStyle={s.page}>
         {header}
         <View style={s.syncing}>
           <ActivityIndicator />
-          <Text style={[type.subhead, { color: c.secondary }]}>
-            Syncing with {store.peers} peers
-          </Text>
+          <Text style={[type.subhead, { color: c.secondary }]}>Syncing with {peers} peers</Text>
         </View>
         {[0, 1, 2, 3].map((i) => (
           <View
@@ -75,7 +76,7 @@ export default function Results() {
     return (
       <ScrollView contentInsetAdjustmentBehavior='automatic' contentContainerStyle={s.page}>
         {header}
-        <NetworkPill network={store.network} peers={store.peers} />
+        <NetworkPill network={network} peers={peers} />
         <Empty
           icon='doc.text.magnifyingglass'
           title='No sheets yet'
@@ -89,14 +90,14 @@ export default function Results() {
     <View style={{ gap: space.l }}>
       <View style={s.meta}>
         <Text style={[type.subhead, { color: c.secondary, flex: 1 }]}>
-          {store.election.name}
+          {election.name}
           {list.length
             ? ` · updated ${[...list].sort((a, b) => (a.updatedAt ?? a.updated).localeCompare(b.updatedAt ?? b.updated)).pop()!.updated}`
             : ''}
         </Text>
-        <NetworkPill network={store.network} peers={store.peers} />
+        <NetworkPill network={network} peers={peers} />
       </View>
-      {store.network === 'offline' && <OfflineNote />}
+      {network === 'offline' && <OfflineNote />}
       <Card style={s.totals}>
         <Text style={[type.footnote, { color: c.secondary }]}>Corroborated votes</Text>
         <Text style={[s.big, type.figure]}>{all.toLocaleString('en-NG')}</Text>

@@ -3,28 +3,28 @@ import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { KeyQR, KeyText } from '../../src/components/Tally'
 import { Button, Card } from '../../src/components/ui'
-import { useStore } from '../../src/store'
+import { finishOnboarding, startElection, useElection } from '../../src/store'
 import { c, radius, space, type } from '../../src/theme'
 
 export default function Start() {
-  const store = useStore()
+  const election = useElection()
   const [name, setName] = useState('')
   const [group, setGroup] = useState('')
   const [phase, setPhase] = useState<'form' | 'creating' | 'ready'>('form')
 
   const create = async () => {
     setPhase('creating')
-    await store.startElection(name.trim(), group.trim())
+    await startElection(name.trim(), group.trim())
     setPhase('ready')
   }
 
   if (phase === 'ready') {
     return (
       <ScrollView contentContainerStyle={s.wrap} contentInsetAdjustmentBehavior='automatic'>
-        <Text style={[type.largeTitle, { color: c.text }]}>{name || store.election.name}</Text>
+        <Text style={[type.largeTitle, { color: c.text }]}>{name || election.name}</Text>
         <Card style={s.card}>
-          <KeyQR value={store.election.key} size={200} />
-          <KeyText value={store.election.key} />
+          <KeyQR value={election.key} size={200} />
+          <KeyText value={election.key} />
         </Card>
         <Text style={[type.subhead, { color: c.secondary }]}>
           Party desks scan this code to join. You add each desk once they show you theirs
@@ -32,7 +32,7 @@ export default function Start() {
         <Button
           label='Open countersign'
           onPress={() => {
-            store.finishOnboarding('convener')
+            finishOnboarding('convener')
             router.replace('/members')
           }}
         />

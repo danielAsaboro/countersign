@@ -3,14 +3,23 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Button, Card, Icon, Mark } from '../../src/components/ui'
-import { useAppSelector, useStore, type JoinState } from '../../src/store'
-import { selectMemberCounts } from '../../src/state/selectors'
+import {
+  finishOnboarding,
+  joinElection,
+  useElection,
+  useMemberCounts,
+  usePeers,
+  useUnits,
+  type JoinState
+} from '../../src/store'
 import { c, radius, space, type } from '../../src/theme'
 
 export default function Join() {
   const { as, key: scanned } = useLocalSearchParams<{ as?: string; key?: string }>()
-  const store = useStore()
-  const counts = useAppSelector(selectMemberCounts)
+  const peers = usePeers()
+  const election = useElection()
+  const units = useUnits()
+  const counts = useMemberCounts()
   const [key, setKey] = useState('')
   const [state, setState] = useState<JoinState>('idle')
   const observer = as === 'observer'
@@ -24,7 +33,7 @@ export default function Join() {
 
   async function look(k = key) {
     setState('connecting')
-    setState(await store.join(k))
+    setState(await joinElection(k))
   }
 
   async function paste() {
@@ -35,7 +44,7 @@ export default function Join() {
 
   const next = () => {
     if (observer) {
-      store.finishOnboarding('observer')
+      finishOnboarding('observer')
       router.replace('/results')
     } else {
       router.push('/onboarding/key')
@@ -118,17 +127,15 @@ export default function Join() {
             <View style={s.foundHead}>
               <Mark size={18} />
               <Text style={[type.footnote, { color: c.accent, fontWeight: '600' }]}>
-                Found on {store.peers} {store.peers === 1 ? 'peer' : 'peers'}
+                Found on {peers} {peers === 1 ? 'peer' : 'peers'}
               </Text>
             </View>
-            <Text style={[type.title, { color: c.text }]}>{store.election.name}</Text>
+            <Text style={[type.title, { color: c.text }]}>{election.name}</Text>
             <Text style={[type.subhead, { color: c.secondary }]}>
-              {store.election.convener
-                ? `Convened by ${store.election.convener}`
-                : 'Election found'}
+              {election.convener ? `Convened by ${election.convener}` : 'Election found'}
             </Text>
             <View style={s.facts}>
-              <Fact value={String(store.units.length)} label='units reporting' />
+              <Fact value={String(units.length)} label='units reporting' />
               <Fact value={String(counts.desks)} label='party desks' />
               <Fact value={String(counts.agents)} label='agents' />
             </View>

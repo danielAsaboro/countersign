@@ -2,12 +2,11 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Card, Icon } from '../../../src/components/ui'
-import { useStore } from '../../../src/store'
+import { chooseUnit, searchUnits } from '../../../src/store'
 import { c, radius, space, type } from '../../../src/theme'
 
 // Pick a polling unit by name or by the INEC code on the voter's card
 export default function PickUnit() {
-  const store = useStore()
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<{ code: number; unit: string; name: string }[]>([])
 
@@ -15,8 +14,7 @@ export default function PickUnit() {
     if (q.trim().length < 2) return setHits([])
     let live = true
     const t = setTimeout(() => {
-      store
-        .searchUnits(q)
+      searchUnits(q)
         .then((r) => live && setHits(r))
         .catch(() => {})
     }, 150)
@@ -27,7 +25,7 @@ export default function PickUnit() {
   }, [q])
 
   const pick = (unit: string) => {
-    store.chooseUnit(unit)
+    chooseUnit(unit)
     // The picker can be the first screen in this tab (a redirect), so going
     // back would leave the tab; replace it with the camera instead
     router.replace('/capture')

@@ -1,7 +1,6 @@
 import { collate, rollup, children, unitDetail } from '../../lib/collate.js'
 import { parseUnit, formatUnit } from '../../lib/geo.js'
 import { election, me, members, units, type Sheet } from './mock'
-import { peerAnnounced, peerReady, peerSynced, reviewPatched } from './state/actions'
 import type { Peer, PeerHost } from './state/peer'
 import type { Level } from './state/types'
 
@@ -17,27 +16,25 @@ export function createDemoPeer({ pace = 1 }: { pace?: number } = {}): Peer {
 
     attach(h) {
       host = h
-      host.dispatch(peerReady({ key: election.key, writerKey: me.key, convener: false }))
-      host.dispatch(peerAnnounced())
-      host.dispatch(
-        peerSynced({
-          election: { name: election.name, date: election.date, convener: election.convener },
-          me: { name: me.name, party: me.party, unit: me.unit },
-          role: 'agent',
-          units,
-          members,
-          mine: units.flatMap((u) => u.sheets).filter((x) => x.agent === me.key),
-          peers: 6,
-          citizens: 0
-        })
-      )
+      host.peerReady({ key: election.key, writerKey: me.key, convener: false })
+      host.peerAnnounced()
+      host.peerSynced({
+        election: { name: election.name, date: election.date, convener: election.convener },
+        me: { name: me.name, party: me.party, unit: me.unit },
+        role: 'agent',
+        units,
+        members,
+        mine: units.flatMap((u) => u.sheets).filter((x) => x.agent === me.key),
+        peers: 6,
+        citizens: 0
+      })
     },
     boot() {},
     stop() {},
     save() {},
 
     restart() {
-      host.dispatch(reviewPatched({ feed: 'live', network: 'live' }))
+      host.reviewPatched({ feed: 'live', network: 'live' })
     },
 
     async join(key) {
@@ -54,8 +51,8 @@ export function createDemoPeer({ pace = 1 }: { pace?: number } = {}): Peer {
     },
 
     onboarded() {
-      host.dispatch(reviewPatched({ feed: 'loading' }))
-      setTimeout(() => host.dispatch(reviewPatched({ feed: 'live' })), 1800 * pace)
+      host.reviewPatched({ feed: 'loading' })
+      setTimeout(() => host.reviewPatched({ feed: 'live' }), 1800 * pace)
     },
 
     async submit(draft, onStep) {

@@ -13,7 +13,7 @@ import {
 import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Card, Icon } from '../../../src/components/ui'
 import { PARTIES, unitInfo, type Party } from '../../../src/mock'
-import { useStore } from '../../../src/store'
+import { useMe } from '../../../src/store'
 import { useUnitName } from '../../../src/useUnitName'
 import { c, radius, space, type } from '../../../src/theme'
 
@@ -33,9 +33,9 @@ export default function Figures() {
     capture?: string
     sample?: string
   }>()
-  const store = useStore()
-  const unit = unitInfo(store.me.unit)
-  const place = useUnitName(store.me.unit)
+  const me = useMe()
+  const unit = unitInfo(me.unit)
+  const place = useUnitName(me.unit)
   const [values, setValues] = useState<Record<string, string>>({})
   const [total, setTotal] = useState('')
   // The rest of the EC8A, optional: what turnout and over-voting checks need

@@ -1,6 +1,16 @@
-import type { Dispatch, UnknownAction } from '@reduxjs/toolkit'
 import type { Sheet } from '../mock'
-import type { RootState } from './store'
+import type { ElectionState } from './election'
+import type {
+  peerAnnounced,
+  peerFailed,
+  peerReady,
+  peerReset,
+  peerSynced,
+  reviewPatched,
+  sessionRestored
+} from './events'
+import type { SendState } from './send'
+import type { SessionState } from './session'
 import type {
   Capture,
   Draft,
@@ -16,14 +26,25 @@ import type {
 
 // Where the app's data comes from. The live peer (src/live.ts) runs
 // lib/countersign.js in a Bare worklet; the demo peer (src/demo.ts) plays back
-// sample data for design review. Either one reports into the same slices
-// through the `peer/*` actions, and thunks reach it as their extra argument,
-// so worklet handles and timers never enter the Redux state.
-export type PeerHost = { dispatch: Dispatch<UnknownAction>; getState: () => RootState }
+// sample data for design review. Either one reports into the same stores
+// through the events its host hands it, and the actions in actions.ts reach
+// the one connect() was given, so worklet handles and timers never enter state.
+export type PeerView = ElectionState & { session: SessionState; send: SendState }
+export type PeerHost = {
+  peerReady: typeof peerReady
+  peerAnnounced: typeof peerAnnounced
+  peerSynced: typeof peerSynced
+  peerReset: typeof peerReset
+  peerFailed: typeof peerFailed
+  sessionRestored: typeof sessionRestored
+  reviewPatched: typeof reviewPatched
+  // What the stores hold now, for a peer that decides by it
+  getState(): PeerView
+}
 
 export interface Peer {
   readonly live: boolean
-  // Called once by createAppStore, before anything renders
+  // Called once by connect(), before anything renders
   attach(host: PeerHost): void
   // Pick up the election from the last launch, if any
   boot(): void

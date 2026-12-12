@@ -15,7 +15,7 @@ import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Seal } from '../../../src/components/Seal'
 import { Card, Empty, Icon, StatusLabel } from '../../../src/components/ui'
 import { PARTIES, shortKey, sum, type Claim, type Unit } from '../../../src/mock'
-import { useStore } from '../../../src/store'
+import { fetchPhoto, useUnitLookup } from '../../../src/store'
 import { c, space, statusColor, type } from '../../../src/theme'
 
 function explain(u: Unit) {
@@ -38,9 +38,9 @@ const join = (p: string[]) =>
 
 export default function UnitScreen() {
   const { unit } = useLocalSearchParams<{ unit: string }>()
-  const store = useStore()
+  const unitOf = useUnitLookup()
   const { width } = useWindowDimensions()
-  const u = store.unit(unit)
+  const u = unitOf(unit)
   const [viewer, setViewer] = useState<string | null>(null)
 
   if (!u) return <Empty icon='questionmark.folder' title='Polling unit not found' />
@@ -154,7 +154,7 @@ export default function UnitScreen() {
   async function openPhoto(agent: string) {
     setViewer('loading')
     try {
-      setViewer((await store.photo(u!.unit, agent)) || 'none')
+      setViewer((await fetchPhoto(u!.unit, agent)) || 'none')
     } catch {
       setViewer('none')
     }

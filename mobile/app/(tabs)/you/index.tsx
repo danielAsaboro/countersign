@@ -4,7 +4,24 @@ import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-nati
 import { Seal } from '../../../src/components/Seal'
 import { KeyQR, KeyText } from '../../../src/components/Tally'
 import { Button, Card, Row } from '../../../src/components/ui'
-import { useStore, type Feed, type Network, type RoleKind } from '../../../src/store'
+import {
+  restart,
+  review,
+  useElection,
+  useFeed,
+  useIsLive,
+  useMe,
+  useMine,
+  useNetwork,
+  useNextSend,
+  useParty,
+  usePeers,
+  useRole,
+  useUnits,
+  type Feed,
+  type Network,
+  type RoleKind
+} from '../../../src/store'
 import { c, space, type } from '../../../src/theme'
 
 const roleName: Record<RoleKind, string> = {
@@ -15,42 +32,52 @@ const roleName: Record<RoleKind, string> = {
 }
 
 export default function You() {
-  const store = useStore()
-  const member = store.role === 'agent' || store.role === 'desk'
+  const role = useRole()
+  const party = useParty()
+  const me = useMe()
+  const election = useElection()
+  const network = useNetwork()
+  const peers = usePeers()
+  const live = useIsLive()
+  const feed = useFeed()
+  const nextSend = useNextSend()
+  const mine = useMine()
+  const units = useUnits()
+  const member = role === 'agent' || role === 'desk'
 
   return (
     <ScrollView contentInsetAdjustmentBehavior='automatic' contentContainerStyle={s.page}>
       <Stack.Screen options={{ title: 'You' }} />
 
       <Card style={s.identity}>
-        {member ? <Seal party={store.party} size={64} tilt={-8} /> : null}
+        {member ? <Seal party={party} size={64} tilt={-8} /> : null}
         <View style={{ alignItems: 'center', gap: 2 }}>
           <Text style={[type.title, { color: c.text }]}>
-            {store.role === 'observer' ? 'Observer' : store.me.name}
+            {role === 'observer' ? 'Observer' : me.name}
           </Text>
           <Text style={[type.subhead, { color: c.secondary }]}>
-            {member ? `${store.party} ${roleName[store.role].toLowerCase()}` : roleName[store.role]}
-            {store.role === 'agent' ? ` · ${store.me.unit}` : ''}
+            {member ? `${party} ${roleName[role].toLowerCase()}` : roleName[role]}
+            {role === 'agent' ? ` · ${me.unit}` : ''}
           </Text>
         </View>
-        {store.role !== 'observer' && (
+        {role !== 'observer' && (
           <>
-            <KeyQR value={store.me.key} size={150} />
-            <KeyText value={store.me.key} />
+            <KeyQR value={me.key} size={150} />
+            <KeyText value={me.key} />
             <View style={s.actions}>
               <Button
                 label='Copy'
                 icon='doc.on.doc'
                 kind='secondary'
                 style={{ flex: 1 }}
-                onPress={() => Clipboard.setStringAsync(store.me.key)}
+                onPress={() => Clipboard.setStringAsync(me.key)}
               />
               <Button
                 label='Share'
                 icon='square.and.arrow.up'
                 kind='secondary'
                 style={{ flex: 1 }}
-                onPress={() => Share.share({ message: store.me.key })}
+                onPress={() => Share.share({ message: me.key })}
               />
             </View>
           </>
@@ -58,69 +85,65 @@ export default function You() {
       </Card>
 
       <Card>
-        <Row title='Election' value={store.election.name} />
-        <Row title='Convened by' value={store.election.convener} />
+        <Row title='Election' value={election.name} />
+        <Row title='Convened by' value={election.convener} />
         <Row
           title='Network'
           value={
-            store.network === 'live'
-              ? `${store.peers} peers`
-              : store.network === 'syncing'
-                ? 'Syncing'
-                : 'Offline'
+            network === 'live' ? `${peers} peers` : network === 'syncing' ? 'Syncing' : 'Offline'
           }
         />
         <Row
           title='Election key'
-          value={`${store.election.key.slice(0, 8)}…`}
-          onPress={() => Clipboard.setStringAsync(store.election.key)}
+          value={`${election.key.slice(0, 8)}…`}
+          onPress={() => Clipboard.setStringAsync(election.key)}
           last
         />
       </Card>
 
-      {!store.live && (
+      {!live && (
         <>
           <Text style={[type.title, { color: c.text, marginTop: space.s }]}>Review states</Text>
           <Card style={{ padding: space.l, gap: space.l }}>
             <Choice
               label='Role'
-              value={store.role}
+              value={role}
               options={['agent', 'desk', 'convener', 'observer'] as RoleKind[]}
               names={roleName}
-              onPick={(role) => store.patch({ role })}
+              onPick={(role) => review({ role })}
             />
             <Choice
               label='Network'
-              value={store.network}
+              value={network}
               options={['live', 'syncing', 'offline'] as Network[]}
               names={{ live: 'Live', syncing: 'Syncing', offline: 'Offline' }}
-              onPick={(network) => store.patch({ network })}
+              onPick={(network) => review({ network })}
             />
             <Choice
               label='Results'
-              value={store.feed}
+              value={feed}
               options={['live', 'loading', 'empty'] as Feed[]}
               names={{ live: 'Live', loading: 'Loading', empty: 'Empty' }}
-              onPick={(feed) => store.patch({ feed })}
+              onPick={(feed) => review({ feed })}
             />
             <Choice
               label='Next sheet'
-              value={store.nextSend}
+              value={nextSend}
               options={['succeeds', 'refused'] as const}
               names={{ succeeds: 'Accepted', refused: 'Refused' }}
-              onPick={(nextSend) => store.patch({ nextSend })}
+              onPick={(nextSend) => review({ nextSend })}
             />
             <Choice
               label='My sheets'
-              value={store.mine.length ? 'some' : 'none'}
+              value={mine.length ? 'some' : 'none'}
               options={['some', 'none'] as const}
               names={{ some: 'Sent', none: 'None' }}
               onPick={(v) =>
-                store.patch({
+                review({
                   mine:
                     v === 'none'
                       ? []
-                      : store.units.flatMap((u) => u.sheets).filter((x) => x.agent === store.me.key)
+                      : units.flatMap((u) => u.sheets).filter((x) => x.agent === me.key)
                 })
               }
             />
@@ -128,10 +151,10 @@ export default function You() {
         </>
       )}
       <Button
-        label={store.live ? 'Leave this election' : 'Start onboarding again'}
+        label={live ? 'Leave this election' : 'Start onboarding again'}
         kind='plain'
         onPress={() => {
-          store.restart()
+          restart()
           router.replace('/onboarding')
         }}
       />

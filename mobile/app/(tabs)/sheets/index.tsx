@@ -2,16 +2,17 @@ import { router, Stack } from 'expo-router'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Empty, Icon, StatusLabel } from '../../../src/components/ui'
-import { useStore } from '../../../src/store'
+import { useMine, useUnitLookup } from '../../../src/store'
 import { c, radius, space, type } from '../../../src/theme'
 
 export default function MySheets() {
-  const store = useStore()
+  const mine = useMine()
+  const unitOf = useUnitLookup()
 
   return (
     <ScrollView contentInsetAdjustmentBehavior='automatic' contentContainerStyle={s.page}>
       <Stack.Screen options={{ title: 'My sheets' }} />
-      {store.mine.length === 0 ? (
+      {mine.length === 0 ? (
         <Empty
           icon='doc.text.viewfinder'
           title='No sheets sent yet'
@@ -25,8 +26,8 @@ export default function MySheets() {
           }
         />
       ) : (
-        store.mine.map((sh) => {
-          const u = store.unit(sh.unit)
+        mine.map((sh) => {
+          const u = unitOf(sh.unit)
           const status = u?.status ?? 'pending'
           const agreed = u && status === 'corroborated' ? u.claims[0].parties : [sh.party]
           return (

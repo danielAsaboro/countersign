@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { useStore, type Feed, type Network, type RoleKind } from '../src/store'
+import { review, type Feed, type Network, type RoleKind } from '../src/store'
 
 // Opens any screen in a given state, for design review:
 // countersign://demo?to=/results&role=desk&network=offline&feed=empty
@@ -12,11 +12,10 @@ export default function Demo() {
     feed?: Feed
     send?: 'succeeds' | 'refused'
   }>()
-  const store = useStore()
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    store.patch({
+    review({
       onboarded: true,
       ...(p.role && { role: p.role }),
       ...(p.network && { network: p.network }),

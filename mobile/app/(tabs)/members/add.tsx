@@ -4,24 +4,26 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Button, Icon } from '../../../src/components/ui'
 import { PARTIES, type Party } from '../../../src/mock'
-import { useStore } from '../../../src/store'
+import { addMember, useMe, useParty, useRole } from '../../../src/store'
 import { c, radius, space, type } from '../../../src/theme'
 
 export default function AddMember() {
-  const store = useStore()
-  const convener = store.role === 'convener'
+  const myRole = useRole()
+  const myParty = useParty()
+  const me = useMe()
+  const convener = myRole === 'convener'
   const [key, setKey] = useState('')
   const [name, setName] = useState('')
   const [unit, setUnit] = useState('')
   const [role, setRole] = useState<'desk' | 'agent'>(convener ? 'desk' : 'agent')
-  const [party, setParty] = useState<Party>(store.party)
+  const [party, setParty] = useState<Party>(myParty)
   const [busy, setBusy] = useState(false)
 
   const valid = /^[0-9a-f]{64}$/.test(key.trim())
 
   const add = async () => {
     setBusy(true)
-    store.addMember({
+    addMember({
       key: key.trim(),
       name: name.trim(),
       party,
@@ -59,7 +61,7 @@ export default function AddMember() {
           >
             <Icon name='doc.on.clipboard' size={18} color={c.accent} />
           </Pressable>
-          <Pressable onPress={() => setKey(store.me.key.split('').reverse().join(''))} hitSlop={8}>
+          <Pressable onPress={() => setKey(me.key.split('').reverse().join(''))} hitSlop={8}>
             <Icon name='qrcode.viewfinder' size={20} color={c.accent} />
           </Pressable>
         </View>

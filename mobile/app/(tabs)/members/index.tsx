@@ -4,16 +4,18 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Seal } from '../../../src/components/Seal'
 import { Card, Empty, Icon } from '../../../src/components/ui'
 import { shortKey } from '../../../src/mock'
-import { useStore } from '../../../src/store'
+import { useMembers, useParty, useRole } from '../../../src/store'
 import { c, radius, space, type } from '../../../src/theme'
 
 export default function Members() {
-  const store = useStore()
-  const convener = store.role === 'convener'
+  const role = useRole()
+  const members = useMembers()
+  const party = useParty()
+  const convener = role === 'convener'
   const [tab, setTab] = useState<'agent' | 'desk'>(convener ? 'desk' : 'agent')
 
-  const list = store.members.filter(
-    (m) => m.role === tab && (convener || tab === 'desk' || m.party === store.party)
+  const list = members.filter(
+    (m) => m.role === tab && (convener || tab === 'desk' || m.party === party)
   )
 
   return (
@@ -32,7 +34,7 @@ export default function Members() {
         {(['agent', 'desk'] as const).map((k) => (
           <Pressable key={k} onPress={() => setTab(k)} style={[s.segItem, tab === k && s.segOn]}>
             <Text style={[type.subhead, { color: c.text, fontWeight: tab === k ? '600' : '400' }]}>
-              {k === 'agent' ? (convener ? 'Agents' : `${store.party} agents`) : 'Party desks'}
+              {k === 'agent' ? (convener ? 'Agents' : `${party} agents`) : 'Party desks'}
             </Text>
           </Pressable>
         ))}

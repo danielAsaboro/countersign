@@ -11,11 +11,12 @@ import { ResultSheet } from '../../../src/components/ResultSheet'
 import { Button, Glass, Icon } from '../../../src/components/ui'
 import { unitInfo } from '../../../src/mock'
 import { useUnitName } from '../../../src/useUnitName'
-import { useStore } from '../../../src/store'
+import { stampPhoto, useMe, useRole } from '../../../src/store'
 import { space, type } from '../../../src/theme'
 
 export default function Capture() {
-  const store = useStore()
+  const me = useMe()
+  const role = useRole()
   const insets = useSafeAreaInsets()
   const [permission, request] = useCameraPermissions()
   const camera = useRef<CameraView>(null)
@@ -54,7 +55,7 @@ export default function Capture() {
     setCapture(null)
     const sample = uri
       ? null
-      : b4a.toString(b4a.from(`sample sheet ${store.me.unit} ${Date.now()}`), 'base64')
+      : b4a.toString(b4a.from(`sample sheet ${me.unit} ${Date.now()}`), 'base64')
     try {
       const photo = uri ? new File(uri).base64Sync() : sample!
       // Location is optional: never let it hold up the stamp
@@ -69,7 +70,7 @@ export default function Capture() {
             accuracy: pos.coords.accuracy ?? 0
           }
         : null
-      setCapture({ record: await store.capture(photo, location), sample })
+      setCapture({ record: await stampPhoto(photo, location), sample })
     } catch (err) {
       // Sent without a stamp; peers will show it as unstamped
       console.warn('countersign: could not stamp the photo:', (err as Error)?.message)
@@ -77,11 +78,11 @@ export default function Capture() {
     }
   }
 
-  const unit = unitInfo(store.me.unit)
-  const place = useUnitName(store.me.unit)
+  const unit = unitInfo(me.unit)
+  const place = useUnitName(me.unit)
 
   // Anyone uploading picks their polling unit first; agents have one already
-  if (!store.me.unit) return <Redirect href='/capture/unit' />
+  if (!me.unit) return <Redirect href='/capture/unit' />
 
   return (
     <View style={s.root}>
@@ -129,14 +130,14 @@ export default function Capture() {
       />
 
       <View style={[s.top, { paddingTop: insets.top + space.s }]}>
-        <Pressable onPress={() => router.push('/capture/unit')} disabled={store.role === 'agent'}>
+        <Pressable onPress={() => router.push('/capture/unit')} disabled={role === 'agent'}>
           <Glass style={s.unitPill}>
             <Icon name='mappin.and.ellipse' size={14} color='#fff' />
             <Text style={[type.subhead, { color: '#fff', fontWeight: '500' }]} numberOfLines={1}>
               {unit.unit}
               {place ? ` · ${place}` : ''}
             </Text>
-            {store.role !== 'agent' && <Icon name='chevron.down' size={11} color='#fff' />}
+            {role !== 'agent' && <Icon name='chevron.down' size={11} color='#fff' />}
           </Glass>
         </Pressable>
         {!live && permission && (

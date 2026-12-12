@@ -6,23 +6,25 @@ import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 're
 import { Seal } from '../../src/components/Seal'
 import { KeyQR, KeyText } from '../../src/components/Tally'
 import { Button, Card } from '../../src/components/ui'
-import { useStore } from '../../src/store'
+import { finishOnboarding, useMe, useParty, useRole, waitToBeAdded } from '../../src/store'
 import { c, space, type } from '../../src/theme'
 
 export default function YourKey() {
-  const store = useStore()
+  const me = useMe()
+  const party = useParty()
+  const role = useRole()
   const [added, setAdded] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    store.waitToBeAdded().then(() => {
+    waitToBeAdded().then(() => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setAdded(true)
     })
   }, [])
 
   const copy = async () => {
-    await Clipboard.setStringAsync(store.me.key)
+    await Clipboard.setStringAsync(me.key)
     setCopied(true)
     setTimeout(() => setCopied(false), 1600)
   }
@@ -30,22 +32,22 @@ export default function YourKey() {
   if (added) {
     return (
       <View style={s.center}>
-        <Seal party={store.party} size={120} stamp tilt={-10} />
+        <Seal party={party} size={120} stamp tilt={-10} />
         <View style={{ gap: space.s, alignItems: 'center' }}>
           <Text style={[type.largeTitle, { color: c.text, textAlign: 'center' }]}>
-            You’re {/^[AEFHILMNORSX]/.test(store.party) ? 'an' : 'a'} {store.party}{' '}
-            {store.role === 'desk' ? 'desk' : 'agent'}
+            You’re {/^[AEFHILMNORSX]/.test(party) ? 'an' : 'a'} {party}{' '}
+            {role === 'desk' ? 'desk' : 'agent'}
           </Text>
           <Text style={[type.body, { color: c.secondary, textAlign: 'center' }]}>
-            {store.me.name}
-            {store.me.unit ? ` · polling unit ${store.me.unit}` : ''}
+            {me.name}
+            {me.unit ? ` · polling unit ${me.unit}` : ''}
           </Text>
         </View>
         <Button
           label='Open countersign'
           style={s.cta}
           onPress={() => {
-            store.finishOnboarding(store.role === 'desk' ? 'desk' : 'agent')
+            finishOnboarding(role === 'desk' ? 'desk' : 'agent')
             router.replace('/results')
           }}
         />
@@ -57,8 +59,8 @@ export default function YourKey() {
     <ScrollView contentContainerStyle={s.wrap} contentInsetAdjustmentBehavior='automatic'>
       <Text style={[type.largeTitle, { color: c.text }]}>Show this to your party desk</Text>
       <Card style={s.card}>
-        <KeyQR value={store.me.key} size={200} />
-        <KeyText value={store.me.key} />
+        <KeyQR value={me.key} size={200} />
+        <KeyText value={me.key} />
         <View style={s.actions}>
           <Button
             label={copied ? 'Copied' : 'Copy'}
@@ -71,7 +73,7 @@ export default function YourKey() {
             label='Share'
             icon='square.and.arrow.up'
             kind='secondary'
-            onPress={() => Share.share({ message: store.me.key })}
+            onPress={() => Share.share({ message: me.key })}
             style={{ flex: 1 }}
           />
         </View>

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { resetStores } from '../src/state/actions'
 import {
   driverAttached,
   onboardingFinished,
@@ -8,30 +9,23 @@ import {
   peerReset,
   peerSynced,
   reviewPatched,
-  sessionRestored
-} from '../src/state/actions'
+  sessionRestored,
+  unitChosen
+} from '../src/state/events'
 import { fromLive } from '../src/state/fromLive'
-import {
-  selectMe,
-  selectMemberCounts,
-  selectNetwork,
-  selectRole,
-  selectSavedSession,
-  selectUnit,
-  selectUnits
-} from '../src/state/selectors'
-import { unitChosen } from '../src/state/session'
-import { rootReducer, type RootState } from '../src/state/store'
-import { ELECTION, RIVAL, WRITER, liveState } from './helpers'
+import { findUnit, memberCounts, savedSessionOf, unitsShown } from '../src/state/selectors'
+import { ELECTION, RIVAL, WRITER, liveState, me, shownUnits, state } from './helpers'
 
-const run = (...actions: Parameters<typeof rootReducer>[1][]) =>
-  actions.reduce<RootState>((s, a) => rootReducer(s, a), rootReducer(undefined, { type: '@@init' }))
+// Each event straight against the stores, no peer: what the slice reducers
+// covered under Redux Toolkit
 
 const synced = (over = {}) => peerSynced(fromLive(liveState(over), WRITER))
 
+beforeEach(resetStores)
+
 describe('initial state', () => {
   it('waits for a peer: not onboarded, syncing, results loading', () => {
-    const s = run()
+    const s = state()
     expect(s.session).toMatchObject({ live: false, onboarded: false, role: 'agent', join: 'idle' })
     expect(s.network.status).toBe('syncing')
     expect(s.feed).toEqual({ status: 'loading', units: [], citizens: 0 })
@@ -39,7 +33,8 @@ describe('initial state', () => {
   })
 
   it('records which peer drives it', () => {
-    expect(run(driverAttached({ live: true })).session.live).toBe(true)
+    driverAttached(true)
+    expect(state().session.live).toBe(true)
   })
 })
 
@@ -75,18 +70,24 @@ describe('fromLive', () => {
 
 describe('peer events', () => {
   it('network: syncing until announced, then live with peers and offline without', () => {
-    expect(selectNetwork(run(synced()))).toBe('syncing')
-    expect(selectNetwork(run(peerAnnounced(), synced()))).toBe('live')
-    expect(selectNetwork(run(peerAnnounced(), synced({ peers: 0 })))).toBe('offline')
+    synced()
+    expect(state().network.status).toBe('syncing')
+    resetStores()
+    peerAnnounced()
+    synced()
+    expect(state().network.status).toBe('live')
+    resetStores()
+    peerAnnounced()
+    synced({ peers: 0 })
+    expect(state().network.status).toBe('offline')
   })
 
-  it('a sync fills every slice and the role comes from the role record', () => {
-    const s = run(
-      peerReady({ key: ELECTION, writerKey: WRITER, convener: false }),
-      peerAnnounced(),
-      synced({ role: { role: 'desk', party: 'PDP', name: 'Chidi', unit: null } })
-    )
-    expect(selectRole(s)).toBe('desk')
+  it('a sync fills every store and the role comes from the role record', () => {
+    peerReady({ key: ELECTION, writerKey: WRITER, convener: false })
+    peerAnnounced()
+    synced({ role: { role: 'desk', party: 'PDP', name: 'Chidi', unit: null } })
+    const s = state()
+    expect(s.session.role).toBe('desk')
     expect(s.identity).toMatchObject({ key: WRITER, name: 'Chidi', party: 'PDP', unit: null })
     expect(s.election).toEqual({
       name: 'Lagos governorship',
@@ -101,19 +102,19 @@ describe('peer events', () => {
   })
 
   it('a watching device stays an observer whatever its role record says', () => {
-    const s = run(onboardingFinished('observer'), synced())
-    expect(selectRole(s)).toBe('observer')
-    expect(s.session.watching).toBe(true)
+    onboardingFinished('observer')
+    synced()
+    expect(state().session.role).toBe('observer')
+    expect(state().session.watching).toBe(true)
   })
 
   it('a reset forgets everything the old peer reported, but not the error', () => {
-    const s = run(
-      peerReady({ key: ELECTION, writerKey: WRITER, convener: true }),
-      peerAnnounced(),
-      synced(),
-      peerFailed('boom'),
-      peerReset()
-    )
+    peerReady({ key: ELECTION, writerKey: WRITER, convener: true })
+    peerAnnounced()
+    synced()
+    peerFailed('boom')
+    peerReset()
+    const s = state()
     expect(s.feed.status).toBe('loading')
     expect(s.mine).toEqual([])
     expect(s.members).toEqual([])
@@ -123,58 +124,89 @@ describe('peer events', () => {
   })
 
   it('a restored session is onboarded, with the unit and watching it saved', () => {
-    const s = run(sessionRestored({ watching: true, unit: 'LA-02-01-001' }))
-    expect(s.session).toMatchObject({ onboarded: true, watching: true, role: 'observer' })
-    expect(selectMe(s).unit).toBe('LA-02-01-001')
+    sessionRestored({ watching: true, unit: 'LA-02-01-001' })
+    expect(state().session).toMatchObject({ onboarded: true, watching: true, role: 'observer' })
+    expect(me().unit).toBe('LA-02-01-001')
+  })
+
+  // New with the port: what a sync leaves unchanged keeps its identity, so the
+  // hooks on it (useElection, useMe, the network pill) do not re-render
+  it('a sync that changes nothing keeps election, identity and network as they were', () => {
+    peerReady({ key: ELECTION, writerKey: WRITER, convener: false })
+    peerAnnounced()
+    synced()
+    const before = state()
+    const meBefore = me()
+    synced()
+    const after = state()
+    expect(after.election).toBe(before.election)
+    expect(after.identity).toBe(before.identity)
+    expect(after.network).toBe(before.network)
+    expect(me()).toBe(meBefore)
+    synced({ peers: 4 })
+    expect(state().network).not.toBe(before.network)
+    expect(state().network.peers).toBe(4)
   })
 })
 
 describe('selectors', () => {
   it('an empty feed shows no units, and the result is memoised', () => {
-    const s = run(synced())
-    expect(selectUnits(s)).toHaveLength(2)
-    expect(selectUnits(s)).toBe(selectUnits(rootReducer(s, unitChosen('x'))))
-    const empty = rootReducer(s, reviewPatched({ feed: 'empty' }))
-    expect(selectUnits(empty)).toEqual([])
+    synced()
+    const units = shownUnits()
+    expect(units).toHaveLength(2)
+    unitChosen('x')
+    expect(shownUnits()).toBe(units)
+    reviewPatched({ feed: 'empty' })
+    expect(shownUnits()).toEqual([])
+    // The same empty list every time, so useUnits never loops on a new array
+    expect(shownUnits()).toBe(unitsShown(state().feed))
     // A unit can still be opened by its code
-    expect(selectUnit(empty, 'LA-01-05-012')?.status).toBe('corroborated')
-    expect(selectUnit(empty, 'nope')).toBeNull()
+    const all = state().feed.units
+    expect(findUnit(all, 'LA-01-05-012')?.status).toBe('corroborated')
+    expect(findUnit(all, 'nope')).toBeNull()
   })
 
   it("me: a registered agent's unit wins over the one chosen", () => {
-    const chosen = run(synced({ role: null }), unitChosen('LA-02-01-001'))
-    expect(selectMe(chosen).unit).toBe('LA-02-01-001')
-    const agent = run(synced(), unitChosen('LA-02-01-001'))
-    expect(selectMe(agent).unit).toBe('LA-01-05-012')
-    expect(selectMe(agent)).toBe(selectMe(agent))
+    synced({ role: null })
+    unitChosen('LA-02-01-001')
+    expect(me().unit).toBe('LA-02-01-001')
+    resetStores()
+    synced()
+    unitChosen('LA-02-01-001')
+    expect(me().unit).toBe('LA-01-05-012')
+    expect(me()).toBe(me())
   })
 
   it('counts desks and agents', () => {
-    expect(selectMemberCounts(run(synced()))).toEqual({ desks: 1, agents: 1 })
+    synced()
+    expect(memberCounts(state().members)).toEqual({ desks: 1, agents: 1 })
   })
 
   it('a convener rejoins by its own storage, anyone else by the election key', () => {
-    const member = run(peerReady({ key: ELECTION, writerKey: WRITER, convener: false }))
-    expect(selectSavedSession(member)).toEqual({ join: ELECTION, watching: false, unit: '' })
-    const convener = run(peerReady({ key: ELECTION, writerKey: WRITER, convener: true }))
-    expect(selectSavedSession(convener).join).toBeNull()
+    peerReady({ key: ELECTION, writerKey: WRITER, convener: false })
+    expect(savedSessionOf(state(), state().session)).toEqual({
+      join: ELECTION,
+      watching: false,
+      unit: ''
+    })
+    peerReady({ key: ELECTION, writerKey: WRITER, convener: true })
+    expect(savedSessionOf(state(), state().session).join).toBeNull()
   })
 })
 
 describe('review states', () => {
   it('patch role, network, feed, next sheet and my sheets', () => {
-    const s = run(
-      peerAnnounced(),
-      synced(),
-      reviewPatched({
-        onboarded: true,
-        role: 'convener',
-        network: 'offline',
-        feed: 'empty',
-        nextSend: 'refused',
-        mine: []
-      })
-    )
+    peerAnnounced()
+    synced()
+    reviewPatched({
+      onboarded: true,
+      role: 'convener',
+      network: 'offline',
+      feed: 'empty',
+      nextSend: 'refused',
+      mine: []
+    })
+    const s = state()
     expect(s.session).toMatchObject({ onboarded: true, role: 'convener', watching: false })
     expect(s.network.status).toBe('offline')
     expect(s.feed.status).toBe('empty')

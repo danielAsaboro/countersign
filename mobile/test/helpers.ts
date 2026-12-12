@@ -1,6 +1,10 @@
 import { vi } from 'vitest'
+import { electionStore } from '../src/state/election'
 import type { LiveState } from '../src/state/fromLive'
 import type { Peer, PeerHost } from '../src/state/peer'
+import { meOf, unitsShown } from '../src/state/selectors'
+import { sendStore } from '../src/state/send'
+import { sessionStore } from '../src/state/session'
 
 export const ELECTION = 'e'.repeat(64)
 export const WRITER = 'a'.repeat(64)
@@ -92,3 +96,14 @@ export function liveState(over: Partial<LiveState> = {}): LiveState {
 
 // Let pending promises and zero-length timers run
 export const settle = () => new Promise((r) => setTimeout(r, 0))
+
+// All three stores at once, as a peer's host sees them
+export const state = () => ({
+  ...electionStore.getState(),
+  session: sessionStore.getState(),
+  send: sendStore.getState()
+})
+
+// What the useMe and useUnits hooks return for the current state
+export const me = () => meOf(electionStore.getState().identity, sessionStore.getState().chosenUnit)
+export const shownUnits = () => unitsShown(electionStore.getState().feed)

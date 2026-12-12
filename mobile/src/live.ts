@@ -2,14 +2,6 @@ import { File, Paths } from 'expo-file-system'
 import { Worklet } from 'react-native-bare-kit'
 import b4a from 'b4a'
 import bundle from '../bundle/worklet.bundle.mjs'
-import {
-  peerAnnounced,
-  peerFailed,
-  peerReady,
-  peerReset,
-  peerSynced,
-  sessionRestored
-} from './state/actions'
 import { fromLive, type LiveState } from './state/fromLive'
 import type { Peer, PeerHost } from './state/peer'
 import type { Capture, SendOutcome } from './state/types'
@@ -32,7 +24,7 @@ export function createLivePeer(): Peer {
     worklet?.terminate()
     latest = null
     writerKey = ''
-    host.dispatch(peerReset())
+    host.peerReset()
     const w = new Worklet()
     w.start('/worklet.bundle', bundle, [Paths.document.uri, join || ''])
     let buffered = ''
@@ -44,14 +36,12 @@ export function createLivePeer(): Peer {
         buffered = buffered.slice(nl + 1)
         if (msg.event === 'ready') {
           writerKey = msg.writerKey
-          host.dispatch(
-            peerReady({ key: msg.key, writerKey: msg.writerKey, convener: msg.convener })
-          )
-        } else if (msg.event === 'announced') host.dispatch(peerAnnounced())
-        else if (msg.event === 'error') host.dispatch(peerFailed(msg.error))
+          host.peerReady({ key: msg.key, writerKey: msg.writerKey, convener: msg.convener })
+        } else if (msg.event === 'announced') host.peerAnnounced()
+        else if (msg.event === 'error') host.peerFailed(msg.error)
         else if (msg.event === 'state') {
           latest = msg.state
-          host.dispatch(peerSynced(fromLive(msg.state, writerKey)))
+          host.peerSynced(fromLive(msg.state, writerKey))
           for (const fn of waiters.splice(0)) fn(msg.state)
         } else calls.get(msg.id)?.(msg)
       }
@@ -104,7 +94,7 @@ export function createLivePeer(): Peer {
         if (session.exists) {
           const saved = JSON.parse(session.textSync())
           start(saved.join)
-          host.dispatch(sessionRestored({ watching: !!saved.watching, unit: saved.unit || '' }))
+          host.sessionRestored({ watching: !!saved.watching, unit: saved.unit || '' })
         }
       } catch {}
     },
@@ -119,7 +109,7 @@ export function createLivePeer(): Peer {
       try {
         if (session.exists) session.delete()
       } catch {}
-      host.dispatch(peerReset())
+      host.peerReset()
     },
 
     save(saved) {

@@ -23,7 +23,7 @@ npm run demo    # one simulated election with ten peers, printed step by step
 
 **Runs on** macOS and Linux as a CLI (Node), and on iPad as an Expo app with the same `lib/` in a Bare worklet.
 
-**App state** is one Redux Toolkit store (`mobile/src/state`): slices, `createAsyncThunk` for joining, submitting and adding members, memoised selectors, and listener middleware that saves the session. The worklet peer or the `-demo` sample peer feeds the same slices through `peer/*` actions and is handed to thunks as their extra argument, so no worklet handle sits in the state. 40 Vitest tests run the store in Node against both peers (`cd mobile && npm test`).
+**App state** is three small Zustand stores (`mobile/src/state`): session, election and send. Screens read named hooks and change state through event actions; joining, submitting and adding members are async actions that call the peer passed to `connect(peer)`, and finishing onboarding or choosing a unit saves the session. The worklet peer or the `-demo` sample peer feeds the same stores, so no worklet handle sits in state. 46 Vitest tests run the stores in Node against both peers (`cd mobile && npm test`).
 
 **Tests.** 31 tests, 139 asserts, all passing: the counting rules, then real multi-peer elections with Autobase.
 

@@ -8,8 +8,17 @@ import { Button, Icon } from '../../../src/components/ui'
 import { unitInfo, type Votes } from '../../../src/mock'
 import { useUnitName } from '../../../src/useUnitName'
 import { parseUnit } from '../../../../lib/geo.js'
-import { useAppSelector, useStore, type SendOutcome } from '../../../src/store'
-import { selectSendStep } from '../../../src/state/selectors'
+import {
+  fetchArea,
+  submitSheet,
+  useMe,
+  useParty,
+  usePeers,
+  useRole,
+  useSendStep,
+  useUnitLookup,
+  type SendOutcome
+} from '../../../src/store'
 import { c, space, type } from '../../../src/theme'
 
 export default function Sent() {
@@ -27,14 +36,18 @@ export default function Sent() {
     sample?: string
   }>()
   const votes: Votes = JSON.parse(raw || '{}')
-  const store = useStore()
-  const unit = unitInfo(store.me.unit)
-  const place = useUnitName(store.me.unit)
+  const me = useMe()
+  const role = useRole()
+  const unitOf = useUnitLookup()
+  const party = useParty()
+  const peers = usePeers()
+  const unit = unitInfo(me.unit)
+  const place = useUnitName(me.unit)
   // Without a party role, the sheet went to this iPad's own core, not the shared log
-  const citizen = store.role !== 'agent'
+  const citizen = role !== 'agent'
   // How many independent sheets now agree with this one, once it is collated
   const [agree, setAgree] = useState<number | null>(null)
-  const step = useAppSelector(selectSendStep)
+  const step = useSendStep()
   const [result, setResult] = useState<{ outcome: SendOutcome; reason?: string } | null>(null)
 
   useEffect(() => {
@@ -45,34 +58,31 @@ export default function Sent() {
       if (sample) base64 = sample
       else if (photo && photo !== 'mock') base64 = new File(photo).base64Sync()
     } catch {}
-    store
-      .submit({
-        unit: unit.unit,
-        votes,
-        form: rawForm ? JSON.parse(rawForm) : null,
-        photo: base64,
-        capture: rawCapture ? JSON.parse(rawCapture) : null
-      })
-      .then((r) => {
-        Haptics.notificationAsync(
-          r.outcome === 'refused'
-            ? Haptics.NotificationFeedbackType.Error
-            : Haptics.NotificationFeedbackType.Success
-        )
-        setResult(r)
-        if (citizen && r.outcome !== 'refused') {
-          store
-            .area('unit', parseUnit(unit.unit))
-            .then((d: any) => setAgree(d.unit?.claims?.[0]?.sources ?? null))
-            .catch(() => {})
-        }
-      })
+    submitSheet({
+      unit: unit.unit,
+      votes,
+      form: rawForm ? JSON.parse(rawForm) : null,
+      photo: base64,
+      capture: rawCapture ? JSON.parse(rawCapture) : null
+    }).then((r) => {
+      Haptics.notificationAsync(
+        r.outcome === 'refused'
+          ? Haptics.NotificationFeedbackType.Error
+          : Haptics.NotificationFeedbackType.Success
+      )
+      setResult(r)
+      if (citizen && r.outcome !== 'refused') {
+        fetchArea('unit', parseUnit(unit.unit))
+          .then((d: any) => setAgree(d.unit?.claims?.[0]?.sources ?? null))
+          .catch(() => {})
+      }
+    })
   }, [])
 
   // Did a rival already sign these exact figures?
-  const live = store.unit(unit.unit)
+  const live = unitOf(unit.unit)
   const counted =
-    live?.status === 'corroborated' && live.claims[0].parties.includes(store.party)
+    live?.status === 'corroborated' && live.claims[0].parties.includes(party)
       ? live.claims[0]
       : null
 
@@ -94,7 +104,7 @@ export default function Sent() {
         <View style={s.steps}>
           <StepRow label='Signing with your key' state={step === 'sending' ? 'done' : 'busy'} />
           <StepRow
-            label={`Sending to ${store.peers} peers`}
+            label={`Sending to ${peers} peers`}
             state={step === 'sending' ? 'busy' : 'todo'}
           />
         </View>
@@ -109,7 +119,7 @@ export default function Sent() {
           unit={unit.unit}
           place={place || unit.place}
           votes={votes}
-          seals={citizen ? [] : counted ? counted.parties : [store.party]}
+          seals={citizen ? [] : counted ? counted.parties : [party]}
           stamp
           width={320}
           tilt={-1}
@@ -139,7 +149,7 @@ export default function Sent() {
               : ''
             : result.outcome === 'sent'
               ? counted
-                ? `${counted.parties.filter((p) => p !== store.party).join(', ')} had signed the same figures, so the unit counts now`
+                ? `${counted.parties.filter((p) => p !== party).join(', ')} had signed the same figures, so the unit counts now`
                 : 'The unit counts once an agent from another party signs the same figures'
               : result.outcome === 'queued'
                 ? 'It is signed and goes out by itself when a peer is reachable'
