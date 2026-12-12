@@ -1,5 +1,7 @@
 # countersign
 
+[![ci](https://github.com/danielAsaboro/countersign/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/danielAsaboro/countersign/actions/workflows/ci.yml?query=branch%3Amain)
+
 A tamper-evident election tally on the Holepunch stack. Party agents photograph the result sheet (Form EC8A) at their polling unit and append it to their own signed log. A unit only counts when agents from rival parties post the same numbers. Every peer, including a journalist who holds only the election key, computes the same live totals. No server.
 
 ```bash
