@@ -22,7 +22,8 @@ jobs:
       - run: npm test
 
   # iOS app type check and tests. Install scripts are skipped: bundling and
-  # linking the worklet needs iOS tooling.
+  # linking the worklet needs iOS tooling. The worklet is bundled from the
+  # root (--base ..), so root packages are installed too and supply types.
   mobile:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -35,7 +36,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
       - run: npm ci --ignore-scripts
       - run: npx tsc --noEmit
       - run: npm test
