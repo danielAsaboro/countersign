@@ -93,6 +93,8 @@ export default function UnitScreen() {
           <Pressable
             key={sh.id}
             onPress={() => openPhoto(sh.agent)}
+            accessibilityRole='button'
+            accessibilityHint='Shows the photo'
             style={({ pressed }) => [
               s.sheetRow,
               i < u.sheets.length - 1 && s.rule,
@@ -126,7 +128,12 @@ export default function UnitScreen() {
         transparent
         onRequestClose={() => setViewer(null)}
       >
-        <Pressable style={s.viewer} onPress={() => setViewer(null)}>
+        <Pressable
+          style={s.viewer}
+          onPress={() => setViewer(null)}
+          accessibilityRole='button'
+          accessibilityHint='Closes the photo'
+        >
           {viewer === 'loading' ? (
             <ActivityIndicator color='#fff' />
           ) : viewer === 'none' ? (

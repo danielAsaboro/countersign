@@ -43,4 +43,6 @@ jobs:
         working-directory: .
       - run: npm ci --ignore-scripts
       - run: npx tsc --noEmit
-      - run: npm test
+      # Stores and events (vitest), then the screens on a fake worklet (jest-expo)
+      - run: npm run test:state
+      - run: npm run test:screens

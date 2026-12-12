@@ -181,18 +181,31 @@ export default function Capture() {
           </View>
         ) : (
           <View style={s.controls}>
-            <Pressable onPress={() => router.push('/sheets')} hitSlop={8}>
+            <Pressable
+              onPress={() => router.push('/sheets')}
+              hitSlop={8}
+              accessibilityRole='button'
+              accessibilityLabel='My sheets'
+            >
               <Glass interactive style={s.side}>
                 <Icon name='doc.text' size={20} color='#fff' />
               </Glass>
             </Pressable>
             <Pressable
               onPress={take}
+              accessibilityRole='button'
+              accessibilityLabel='Take photo'
               style={({ pressed }) => [s.shutter, pressed && { transform: [{ scale: 0.94 }] }]}
             >
               <View style={s.shutterInner} />
             </Pressable>
-            <Pressable onPress={() => setTorch((t) => !t)} hitSlop={8}>
+            <Pressable
+              onPress={() => setTorch((t) => !t)}
+              hitSlop={8}
+              accessibilityRole='switch'
+              accessibilityLabel='Torch'
+              accessibilityState={{ checked: torch }}
+            >
               <Glass interactive style={s.side}>
                 <Icon name={torch ? 'bolt.fill' : 'bolt.slash'} size={20} color='#fff' />
               </Glass>

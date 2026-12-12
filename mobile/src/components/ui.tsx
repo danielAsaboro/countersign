@@ -111,6 +111,10 @@ export function Button({
     <Pressable
       onPress={press}
       disabled={disabled || busy}
+      // Named by its label even while the spinner replaces it
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       style={({ pressed }) => [
         s.button,
         kind === 'primary' && { backgroundColor: c.accent },
@@ -227,7 +231,9 @@ export function Empty({
   return (
     <View style={s.empty}>
       <Icon name={icon} size={40} color={c.muted} />
-      <Text style={[type.title, { color: c.text, textAlign: 'center' }]}>{title}</Text>
+      <Text accessibilityRole='header' style={[type.title, { color: c.text, textAlign: 'center' }]}>
+        {title}
+      </Text>
       {body ? (
         <Text style={[type.subhead, { color: c.secondary, textAlign: 'center', maxWidth: 320 }]}>
           {body}

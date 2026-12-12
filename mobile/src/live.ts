@@ -17,6 +17,7 @@ export function createLivePeer(): Peer {
   let worklet: Worklet | null = null
   const calls = createCalls()
   let waiters: ((s: LiveState) => void)[] = []
+  const ending: (() => void)[] = []
   let latest: LiveState | null = null
   let writerKey = ''
 
@@ -52,6 +53,7 @@ export function createLivePeer(): Peer {
       if (worklet !== w) return
       worklet = null
       calls.rejectAll('Peer stopped')
+      giveUp()
     })
     worklet = w
   }
@@ -60,7 +62,14 @@ export function createLivePeer(): Peer {
     const w = worklet
     worklet = null
     calls.rejectAll(reason)
+    giveUp()
     w?.terminate()
+  }
+
+  // A stopped worklet sends no more state: waits end now, not at their timeout
+  function giveUp() {
+    waiters.length = 0
+    for (const end of ending.splice(0)) end()
   }
 
   function call<T = any>(cmd: string, args: object = {}): Promise<T> {
@@ -68,15 +77,22 @@ export function createLivePeer(): Peer {
     return calls.open<T>(w && ((line) => w.IPC.write(b4a.from(line))), cmd, args)
   }
 
-  // Resolves with the first state that passes `test`, or null after `ms`
+  // Resolves with the first state that passes `test`, or null after `ms` or
+  // when the worklet stops
   function until(test: (s: LiveState) => boolean, ms: number) {
     return new Promise<LiveState | null>((resolve) => {
-      const timer = setTimeout(() => resolve(null), ms)
+      const done = (s: LiveState | null) => {
+        clearTimeout(timer)
+        const i = ending.indexOf(end)
+        if (i !== -1) ending.splice(i, 1)
+        resolve(s)
+      }
+      const end = () => done(null)
+      const timer = setTimeout(end, ms)
+      ending.push(end)
       const check = (s: LiveState) => {
-        if (test(s)) {
-          clearTimeout(timer)
-          resolve(s)
-        } else waiters.push(check)
+        if (test(s)) done(s)
+        else waiters.push(check)
       }
       // Already true? A device that is already a member gets no further update
       if (latest) check(latest)
@@ -134,7 +150,8 @@ export function createLivePeer(): Peer {
     },
 
     async waitToBeAdded() {
-      await until((x) => x.role !== null && x.writable, 24 * 3600 * 1000)
+      const s = await until((x) => x.role !== null && x.writable, 24 * 3600 * 1000)
+      if (!s) throw new Error('Peer stopped')
     },
 
     async startElection(name, convener) {

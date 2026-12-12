@@ -131,7 +131,10 @@ export default function Sent() {
       {result.outcome === 'refused' && <Icon name='xmark.seal.fill' size={56} color={c.disputed} />}
 
       <View style={{ gap: space.s, alignItems: 'center', maxWidth: 440 }}>
-        <Text style={[type.largeTitle, { color: c.text, textAlign: 'center' }]}>
+        <Text
+          accessibilityRole='header'
+          style={[type.largeTitle, { color: c.text, textAlign: 'center' }]}
+        >
           {result.outcome === 'sent'
             ? citizen
               ? 'Sent'
@@ -185,9 +188,16 @@ export default function Sent() {
   )
 }
 
+const stepValue = { busy: 'In progress', done: 'Done', todo: 'Not started' }
+
 function StepRow({ label, state }: { label: string; state: 'busy' | 'done' | 'todo' }) {
   return (
-    <View style={s.step}>
+    <View
+      style={s.step}
+      accessible
+      accessibilityLabel={label}
+      accessibilityValue={{ text: stepValue[state] }}
+    >
       <View style={{ width: 22, alignItems: 'center' }}>
         {state === 'busy' ? (
           <ActivityIndicator size='small' />

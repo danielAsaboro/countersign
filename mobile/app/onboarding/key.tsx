@@ -17,10 +17,13 @@ export default function YourKey() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    waitToBeAdded().then(() => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      setAdded(true)
-    })
+    // A worklet that stops never adds them: they stay here, still waiting
+    waitToBeAdded()
+      .then(() => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        setAdded(true)
+      })
+      .catch(() => {})
   }, [])
 
   const copy = async () => {

@@ -56,6 +56,7 @@ export default function PickUnit() {
             <Pressable
               key={h.code}
               onPress={() => pick(h.unit)}
+              accessibilityRole='button'
               style={({ pressed }) => [
                 s.row,
                 i < hits.length - 1 && s.rule,

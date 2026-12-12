@@ -28,12 +28,17 @@ const options: { title: string; body: string; icon: SFSymbol; go: () => void }[]
 export default function Choose() {
   return (
     <ScrollView contentContainerStyle={s.wrap} contentInsetAdjustmentBehavior='automatic'>
-      <Text style={[type.largeTitle, { color: c.text }]}>How will you take part</Text>
+      <Text accessibilityRole='header' style={[type.largeTitle, { color: c.text }]}>
+        How will you take part
+      </Text>
       <View style={{ gap: space.m }}>
         {options.map((o) => (
           <Pressable
             key={o.title}
             onPress={o.go}
+            accessibilityRole='button'
+            accessibilityLabel={o.title}
+            accessibilityHint={o.body}
             style={({ pressed }) => [
               s.option,
               pressed && { transform: [{ scale: 0.985 }], opacity: 0.9 }

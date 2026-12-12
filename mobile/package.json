@@ -10,7 +10,9 @@
     "prebuild": "npm run bundle && npm run link:ios && expo prebuild -p ios",
     "ios": "npm run bundle && npm run link:ios && expo run:ios",
     "device": "sh scripts/build-ios.sh",
-    "test": "vitest run --dir test"
+    "test": "npm run test:state && npm run test:screens",
+    "test:state": "vitest run --dir test --exclude \"**/screens/**\"",
+    "test:screens": "jest"
   },
   "author": "Daniel Asaboro",
   "license": "Apache-2.0",
@@ -44,12 +46,34 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@jest/globals": "29.7.0",
+    "@testing-library/react-native": "14.1.1",
     "@types/react": "~19.2.10",
     "bare-link": "^4.1.0",
     "bare-pack": "^3.0.2",
+    "jest": "29.7.0",
+    "jest-expo": "55.0.22",
     "prettier": "^3.3.3",
     "prettier-config-holepunch": "^2.0.0",
+    "test-renderer": "1.2.0",
     "typescript": "^5.3.3",
     "vitest": "^5.1.2"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "roots": [
+      "<rootDir>/test/screens"
+    ],
+    "modulePaths": [
+      "<rootDir>/node_modules"
+    ],
+    "setupFiles": [
+      "<rootDir>/test/screens/setup.ts"
+    ],
+    "moduleNameMapper": {
+      "^react-native-bare-kit$": "<rootDir>/test/screens/fakes/bare-kit.ts",
+      "/bundle/worklet\\.bundle\\.mjs$": "<rootDir>/test/screens/fakes/bundle.ts"
+    },
+    "testTimeout": 15000
   }
 }

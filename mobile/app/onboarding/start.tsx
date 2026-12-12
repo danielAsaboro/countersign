@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { KeyQR, KeyText } from '../../src/components/Tally'
-import { Button, Card } from '../../src/components/ui'
+import { Button, Card, Icon } from '../../src/components/ui'
 import { finishOnboarding, startElection, useElection } from '../../src/store'
 import { c, radius, space, type } from '../../src/theme'
 
@@ -11,11 +11,19 @@ export default function Start() {
   const [name, setName] = useState('')
   const [group, setGroup] = useState('')
   const [phase, setPhase] = useState<'form' | 'creating' | 'ready'>('form')
+  const [error, setError] = useState<string | null>(null)
 
+  // A worklet that refuses or stops rejects the call: back to the form to retry
   const create = async () => {
     setPhase('creating')
-    await startElection(name.trim(), group.trim())
-    setPhase('ready')
+    setError(null)
+    try {
+      await startElection(name.trim(), group.trim())
+      setPhase('ready')
+    } catch (err) {
+      setError((err as Error).message)
+      setPhase('form')
+    }
   }
 
   if (phase === 'ready') {
@@ -63,6 +71,12 @@ export default function Start() {
           style={[type.body, s.input]}
         />
       </View>
+      {error && (
+        <View style={s.error}>
+          <Icon name='exclamationmark.triangle' size={17} color={c.disputed} />
+          <Text style={[type.subhead, { color: c.disputed, flex: 1 }]}>{error}</Text>
+        </View>
+      )}
       <Button
         label='Create election'
         busy={phase === 'creating'}
@@ -90,5 +104,6 @@ const s = StyleSheet.create({
   },
   input: { height: 52, color: c.text, paddingRight: space.l },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.separator },
-  card: { padding: space.xxl, alignItems: 'center', gap: space.xl }
+  card: { padding: space.xxl, alignItems: 'center', gap: space.xl },
+  error: { flexDirection: 'row', alignItems: 'center', gap: space.m }
 })

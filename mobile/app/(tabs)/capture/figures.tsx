@@ -97,6 +97,7 @@ export default function Figures() {
                 ref={(r) => {
                   inputs.current[i] = r
                 }}
+                accessibilityLabel={`${p} votes`}
                 value={values[p] ?? ''}
                 onChangeText={(t) => setValues((v) => ({ ...v, [p]: t.replace(/\D/g, '') }))}
                 keyboardType={DIGITS}
@@ -117,6 +118,7 @@ export default function Figures() {
               ref={(r) => {
                 inputs.current[PARTIES.length] = r
               }}
+              accessibilityLabel='Total valid votes'
               value={total}
               onChangeText={(t) => setTotal(t.replace(/\D/g, ''))}
               keyboardType={DIGITS}
@@ -155,6 +157,7 @@ export default function Figures() {
                 ref={(r) => {
                   inputs.current[PARTIES.length + 1 + i] = r
                 }}
+                accessibilityLabel={label}
                 value={form[k] ?? ''}
                 onChangeText={(t) => setForm((f) => ({ ...f, [k]: t.replace(/\D/g, '') }))}
                 keyboardType={DIGITS}

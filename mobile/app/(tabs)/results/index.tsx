@@ -138,7 +138,7 @@ export default function Results() {
   const units = (
     <View style={{ gap: space.s }}>
       <View style={s.listHead}>
-        <Text style={[type.title, { color: c.text }]}>
+        <Text accessibilityRole='header' style={[type.title, { color: c.text }]}>
           {filter === 'all'
             ? 'Polling units'
             : filter === 'pending'
@@ -146,7 +146,7 @@ export default function Results() {
               : filter[0].toUpperCase() + filter.slice(1)}
         </Text>
         {filter !== 'all' && (
-          <Pressable onPress={() => setFilter('all')} hitSlop={8}>
+          <Pressable onPress={() => setFilter('all')} hitSlop={8} accessibilityRole='button'>
             <Text style={[type.body, { color: c.accent }]}>Show all</Text>
           </Pressable>
         )}
@@ -202,6 +202,9 @@ function Stat({
   return (
     <Pressable
       onPress={() => onPress(on ? 'all' : status)}
+      accessibilityRole='button'
+      accessibilityLabel={`${label}, ${n}`}
+      accessibilityState={{ selected: on }}
       style={({ pressed }) => [
         s.stat,
         on && { borderColor: statusColor[status] },
@@ -222,6 +225,7 @@ function UnitRow({ u, last }: { u: Unit; last: boolean }) {
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/results/[unit]', params: { unit: u.unit } })}
+      accessibilityRole='button'
       style={({ pressed }) => [s.row, pressed && { backgroundColor: c.fill }]}
     >
       <View style={[s.rowBody, !last && s.rule]}>
